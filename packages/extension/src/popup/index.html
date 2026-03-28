@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Peanut Gallery</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 320px;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+    }
+    h1 {
+      font-size: 18px;
+      margin-bottom: 4px;
+    }
+    .tagline {
+      font-size: 12px;
+      color: #888;
+      margin-bottom: 16px;
+    }
+    .status {
+      font-size: 13px;
+      padding: 8px 12px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+    button {
+      width: 100%;
+      padding: 10px;
+      background: #e94560;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover { background: #c73e54; }
+  </style>
+</head>
+<body>
+  <h1>Peanut Gallery</h1>
+  <p class="tagline">MST3K meets Pop Up Video</p>
+  <div class="status" id="status">Ready — navigate to a streaming site</div>
+  <button id="open-sidepanel">Open Creator Tools</button>
+  <script type="module" src="./popup.ts"></script>
+</body>
+</html>

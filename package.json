@@ -1,0 +1,13 @@
+{
+  "name": "peanut-gallery",
+  "private": true,
+  "scripts": {
+    "dev:ext": "pnpm --filter @peanut-gallery/extension dev",
+    "build:ext": "pnpm --filter @peanut-gallery/extension build",
+    "dev:web": "pnpm --filter @peanut-gallery/web dev",
+    "build:web": "pnpm --filter @peanut-gallery/web build"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
