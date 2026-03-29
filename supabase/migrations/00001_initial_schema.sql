@@ -292,7 +292,7 @@ create trigger on_rating_change
 -- AUTO-CREATE USER PROFILE ON SIGNUP
 -- ============================================================
 
-create or replace function public.handle_new_user()
+create or replace function public.handle_new_pg_user()
 returns trigger as $$
 begin
   insert into public.users (id, display_name)
@@ -301,10 +301,10 @@ begin
 end;
 $$ language plpgsql security definer;
 
-create trigger on_auth_user_created
+create trigger on_auth_user_created_pg
   after insert on auth.users
   for each row
-  execute function public.handle_new_user();
+  execute function public.handle_new_pg_user();
 
 -- ============================================================
 -- STORAGE BUCKET (run manually if needed)

@@ -1,7 +1,7 @@
 import { OVERLAY_Z_INDEX, FIXED_THOUGHTS_HEIGHT_PERCENT } from '@peanut-gallery/shared';
 import type { TextEvent, TrackCreator } from '@peanut-gallery/shared';
 
-interface BubbleData {
+export interface BubbleData {
   event: TextEvent;
   speaker: { label: string; color: string };
 }
@@ -122,6 +122,22 @@ export class OverlayRenderer {
 
       this.activeBubbles.set(bubble.event.id, el);
     }
+  }
+
+  removeBubble(id: string): void {
+    const el = this.activeBubbles.get(id);
+    if (el) {
+      el.classList.add('pg-fade-out');
+      setTimeout(() => el.remove(), 300);
+      this.activeBubbles.delete(id);
+    }
+  }
+
+  clearBubbles(): void {
+    for (const [id, el] of this.activeBubbles) {
+      el.remove();
+    }
+    this.activeBubbles.clear();
   }
 
   renderTestBubbles(): void {
