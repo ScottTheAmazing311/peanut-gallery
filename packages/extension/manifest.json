@@ -23,7 +23,8 @@
         "*://*.amazon.com/*",
         "*://*.primevideo.com/*",
         "*://*.hbomax.com/*",
-        "*://*.max.com/*"
+        "*://*.max.com/*",
+        "*://*.plex.tv/*"
       ],
       "js": ["src/content/index.ts"],
       "css": ["src/content/overlay.css"],

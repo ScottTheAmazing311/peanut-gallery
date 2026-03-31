@@ -195,7 +195,17 @@ async function loadUserTracks() {
         <div class="track-meta">${movie?.title || 'Unknown'} (${movie?.year || ''})</div>
         <span class="status-badge ${track.status}">${track.status}</span>
       </div>
+      <button class="btn-delete-track" data-track-id="${track.id}" title="Delete track">✕</button>
     `;
+    item.querySelector('.btn-delete-track')!.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (!confirm('Delete this track and all its events?')) return;
+      await supabase.from('text_events').delete().eq('track_id', track.id);
+      await supabase.from('audio_tracks').delete().eq('track_id', track.id);
+      await supabase.from('track_creators').delete().eq('track_id', track.id);
+      await supabase.from('commentary_tracks').delete().eq('id', track.id);
+      loadUserTracks();
+    });
     item.addEventListener('click', () => {
       state.currentTrack = {
         id: track.id,

@@ -4,49 +4,65 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Peanut Gallery</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      width: 320px;
-      padding: 20px;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      background: #1a1a2e;
-      color: #eee;
-    }
-    h1 {
-      font-size: 18px;
-      margin-bottom: 4px;
-    }
-    .tagline {
-      font-size: 12px;
-      color: #888;
-      margin-bottom: 16px;
-    }
-    .status {
-      font-size: 13px;
-      padding: 8px 12px;
-      background: rgba(255,255,255,0.05);
-      border-radius: 6px;
-      margin-bottom: 12px;
-    }
-    button {
-      width: 100%;
-      padding: 10px;
-      background: #e94560;
-      color: white;
-      border: none;
-      border-radius: 6px;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    button:hover { background: #c73e54; }
-  </style>
+  <link rel="stylesheet" href="./popup.css">
 </head>
 <body>
-  <h1>Peanut Gallery</h1>
-  <p class="tagline">MST3K meets Pop Up Video</p>
-  <div class="status" id="status">Ready — navigate to a streaming site</div>
-  <button id="open-sidepanel">Open Creator Tools</button>
+  <header>
+    <h1>Peanut Gallery</h1>
+    <p class="tagline">MST3K meets Pop Up Video</p>
+  </header>
+
+  <!-- Now Playing Bar -->
+  <div id="now-playing" class="hidden">
+    <div id="np-info">
+      <span id="np-title"></span>
+      <span id="np-mode" class="mode-badge"></span>
+    </div>
+    <button id="btn-deactivate" class="btn-small">Stop</button>
+  </div>
+
+  <!-- Search -->
+  <div class="search-area">
+    <input type="text" id="search-input" placeholder="Search movies for commentaries..." />
+  </div>
+
+  <!-- Results -->
+  <div id="view-search" class="view">
+    <div id="search-results"></div>
+  </div>
+
+  <!-- Track List for a Movie -->
+  <div id="view-tracks" class="view hidden">
+    <button class="btn-back" id="btn-back-search">&larr; Back to search</button>
+    <div id="movie-header" class="movie-header"></div>
+    <div id="tracks-list"></div>
+  </div>
+
+  <!-- Track Detail -->
+  <div id="view-detail" class="view hidden">
+    <button class="btn-back" id="btn-back-tracks">&larr; Back</button>
+    <div id="track-detail"></div>
+    <div id="mode-selector">
+      <label>Commentary mode:</label>
+      <select id="mode-select">
+        <option value="all">Audio + All Text</option>
+        <option value="audio_fixed">Audio + Fixed Text</option>
+        <option value="audio_free">Audio + Free Text</option>
+        <option value="audio_only">Audio Only</option>
+        <option value="fixed_text">Fixed Text Only</option>
+        <option value="free_text">Free Text Only</option>
+      </select>
+    </div>
+    <button id="btn-activate" class="btn-primary full-width">Play Commentary</button>
+  </div>
+
+  <!-- Status -->
+  <div id="status" class="status"></div>
+
+  <div class="footer">
+    <button id="btn-sidepanel" class="btn-link">Open Creator Tools</button>
+  </div>
+
   <script type="module" src="./popup.ts"></script>
 </body>
 </html>

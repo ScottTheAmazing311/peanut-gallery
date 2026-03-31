@@ -51,6 +51,40 @@ export interface StopRecordingMessage {
   type: 'STOP_RECORDING';
 }
 
+// ---- M3: Viewer playback messages ----
+
+export interface ActivateTrackMessage {
+  type: 'ACTIVATE_TRACK';
+  payload: {
+    trackId: string;
+    mode: CommentaryMode;
+  };
+}
+
+export interface DeactivateTrackMessage {
+  type: 'DEACTIVATE_TRACK';
+}
+
+export interface SetCommentaryModeMessage {
+  type: 'SET_COMMENTARY_MODE';
+  payload: { mode: CommentaryMode };
+}
+
+export interface TrackStatusMessage {
+  type: 'TRACK_STATUS';
+  payload: {
+    active: boolean;
+    trackId: string | null;
+    mode: CommentaryMode | null;
+  };
+}
+
+export interface GetTrackStatusMessage {
+  type: 'GET_TRACK_STATUS';
+}
+
+export type CommentaryMode = 'audio_only' | 'fixed_text' | 'free_text' | 'audio_fixed' | 'audio_free' | 'all';
+
 export type Message =
   | VideoStateMessage
   | GetVideoStateMessage
@@ -58,7 +92,12 @@ export type Message =
   | RemoveTextEventMessage
   | ClearOverlayMessage
   | StartRecordingMessage
-  | StopRecordingMessage;
+  | StopRecordingMessage
+  | ActivateTrackMessage
+  | DeactivateTrackMessage
+  | SetCommentaryModeMessage
+  | TrackStatusMessage
+  | GetTrackStatusMessage;
 
 // ---- Helpers ----
 
