@@ -12,9 +12,9 @@
     "@peanut-gallery/shared": "workspace:*",
     "@supabase/ssr": "0.5.2",
     "@supabase/supabase-js": "2.49.1",
-    "next": "15.1.6",
-    "react": "19.0.0",
-    "react-dom": "19.0.0"
+    "next": "15.5.12",
+    "react": "19",
+    "react-dom": "19"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.0.9",
