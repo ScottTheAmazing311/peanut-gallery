@@ -28,10 +28,13 @@ export function Navbar() {
       <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-8">
           <Link href="/" className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight text-[#f5f2eb]">
-            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <rect x="2" y="3.5" width="16" height="11" rx="2.5" stroke="#e8a838" strokeWidth="1.6" />
-              <path d="M6.5 17.5 10 14.5h3.5" stroke="#e8a838" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <img
+              src="/logo.png"
+              alt="Peanut Gallery"
+              width={28}
+              height={28}
+              className="h-7 w-7 rounded-md object-cover ring-1 ring-white/10"
+            />
             <span>Peanut Gallery</span>
           </Link>
 
