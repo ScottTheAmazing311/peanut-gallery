@@ -1,13 +1,18 @@
 {
   "manifest_version": 3,
   "name": "Peanut Gallery",
-  "description": "Overlay commentary on streaming video — MST3K meets Pop Up Video",
-  "version": "0.1.0",
+  "description": "Synced movie commentary and watch parties over Plex, Netflix, YouTube, Disney+, Max, and any browser video",
+  "version": "2.1.0",
   "permissions": [
     "storage",
     "activeTab",
     "tabs",
-    "sidePanel"
+    "sidePanel",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
   ],
   "background": {
     "service_worker": "src/background/service-worker.ts",
@@ -16,19 +21,18 @@
   "content_scripts": [
     {
       "matches": [
-        "*://*.netflix.com/*",
-        "*://*.youtube.com/*",
-        "*://*.disneyplus.com/*",
-        "*://*.hulu.com/*",
-        "*://*.amazon.com/*",
-        "*://*.primevideo.com/*",
-        "*://*.hbomax.com/*",
-        "*://*.max.com/*",
-        "*://*.plex.tv/*"
+        "http://*/*",
+        "https://*/*"
       ],
       "js": ["src/content/index.ts"],
-      "css": ["src/content/overlay.css"],
+      "all_frames": true,
       "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "matches": ["*://*.netflix.com/*"],
+      "resources": ["netflix-bridge.js"]
     }
   ],
   "action": {

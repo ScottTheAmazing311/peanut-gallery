@@ -8,7 +8,10 @@
 </head>
 <body>
   <header>
-    <h1>Peanut Gallery</h1>
+    <div class="brand">
+      <span class="brand-icon">PG</span>
+      <h1>Peanut <span>Gallery</span></h1>
+    </div>
     <div id="user-info" class="hidden">
       <span id="user-name"></span>
       <button id="logout-btn" class="btn-small">Log out</button>
@@ -17,7 +20,8 @@
 
   <!-- Auth Screen -->
   <section id="screen-auth" class="screen">
-    <h2>Sign In</h2>
+    <h2>Creator Sign In</h2>
+    <p class="subtitle">Sign in to save &amp; publish synced commentaries.</p>
     <form id="auth-form">
       <input type="email" id="auth-email" placeholder="Email" required />
       <input type="password" id="auth-password" placeholder="Password" required />
@@ -32,10 +36,10 @@
 
   <!-- Home Screen -->
   <section id="screen-home" class="screen hidden">
-    <button id="btn-new-track" class="btn-primary full-width">New Commentary Track</button>
+    <button id="btn-new-track" class="btn-primary full-width">+ New Commentary Track</button>
     <h3>Your Tracks</h3>
     <div id="track-list" class="track-list">
-      <p class="empty-state">No tracks yet</p>
+      <p class="empty-state">No tracks yet — create your first!</p>
     </div>
   </section>
 
@@ -43,7 +47,7 @@
   <section id="screen-search" class="screen hidden">
     <button class="btn-back" data-back="home">&larr; Back</button>
     <h2>Find a Movie</h2>
-    <input type="text" id="tmdb-search" placeholder="Search movies..." />
+    <input type="text" id="tmdb-search" placeholder="Search TMDB movies..." />
     <div id="search-results" class="search-results"></div>
   </section>
 
@@ -56,60 +60,90 @@
       <input type="text" id="track-title" placeholder="Track title (e.g. 'First Watch Reactions')" required />
       <textarea id="track-description" placeholder="Description (optional)" rows="2"></textarea>
       <div class="form-row">
-        <label>Your speaker label</label>
+        <label>Speaker label</label>
         <input type="text" id="speaker-label" placeholder="e.g. Scott" required />
       </div>
       <div class="form-row">
-        <label>Speaker color</label>
-        <input type="color" id="speaker-color" value="#FF6B6B" />
+        <label>Bubble color</label>
+        <input type="color" id="speaker-color" value="#FF5E6C" />
       </div>
-      <button type="submit" class="btn-primary full-width">Create &amp; Start Recording</button>
+      <button type="submit" class="btn-primary full-width">Create &amp; Open Studio</button>
       <div id="create-error" class="error hidden"></div>
     </form>
   </section>
 
   <!-- Recording Screen -->
   <section id="screen-record" class="screen hidden">
-    <div id="record-header">
-      <div id="record-status">
+    <div id="video-connection" class="video-connection">
+      <div class="transport-mini">
+        <button id="btn-seek-back" class="btn-mini" title="Back 5s">-5s</button>
+        <button id="btn-play-pause" class="btn-play-pause" title="Play/Pause video">▶</button>
+        <button id="btn-seek-fwd" class="btn-mini" title="Forward 5s">+5s</button>
+      </div>
+      <div id="connection-info" class="connection-info">
+        <div id="connection-title" class="connection-title">Scanning for video...</div>
+        <div id="connection-time" class="connection-time">--:--</div>
+      </div>
+      <div id="connection-dot" class="dot-disconnected"></div>
+    </div>
+
+    <div id="record-header" class="record-header">
+      <div id="record-status" class="record-status">
         <span id="record-indicator" class="indicator"></span>
         <span id="record-time">0:00</span>
       </div>
-      <div id="video-time">Video: <span id="video-time-display">--:--</span></div>
+      <span id="sync-source-badge" class="sync-badge">Video Sync</span>
     </div>
 
-    <div id="record-controls">
+    <div id="record-controls" class="record-controls">
       <button id="btn-toggle-record" class="btn-record">Start Recording</button>
       <label class="checkbox-label">
         <input type="checkbox" id="record-audio-toggle" checked />
-        Record audio
+        Record mic audio
       </label>
     </div>
 
-    <div id="thought-input-area">
-      <h3>Add a Thought</h3>
-      <textarea id="thought-text" placeholder="Type a thought bubble..." rows="2"></textarea>
-      <div class="btn-row">
-        <button id="btn-add-thought" class="btn-primary" disabled>Add Bubble</button>
+    <div id="thought-input-area" class="thought-input-area">
+      <div class="composer-opts">
+        <select id="bubble-position" class="mini-select">
+          <option value="fixed">Fixed Bottom</option>
+          <option value="free">Free Pop-Up (Drag on Video)</option>
+        </select>
+        <select id="bubble-duration" class="mini-select">
+          <option value="3000">3s</option>
+          <option value="5000" selected>5s</option>
+          <option value="7000">7s</option>
+          <option value="10000">10s</option>
+        </select>
       </div>
+      <form id="thought-form" class="thought-form">
+        <input type="text" id="thought-text" placeholder="Type a thought and press Enter..." autocomplete="off" />
+        <button type="submit" id="btn-add-thought" class="btn-send">Drop</button>
+      </form>
     </div>
 
-    <div id="events-timeline">
-      <h3>Timeline</h3>
+    <div id="events-timeline" class="events-timeline">
+      <h3>Timeline <span id="events-count" class="count-pill">0</span></h3>
       <div id="events-list" class="events-list">
-        <p class="empty-state">No events yet</p>
+        <p class="empty-state">No thought bubbles yet — type one above!</p>
       </div>
     </div>
 
     <div class="bottom-actions">
-      <button id="btn-stop-save" class="btn-secondary full-width">Stop &amp; Review</button>
+      <button id="btn-stop-save" class="btn-secondary full-width">Stop &amp; Review Track</button>
     </div>
   </section>
 
   <!-- Review Screen -->
   <section id="screen-review" class="screen hidden">
-    <h2>Review Track</h2>
-    <div id="review-track-info"></div>
+    <h2>Review &amp; Publish</h2>
+    <div id="review-track-info" class="review-info"></div>
+
+    <div class="ai-box">
+      <div class="ai-box-header">Auto-Generate Bubbles from Transcript</div>
+      <textarea id="ai-transcript" rows="3" placeholder="[0:05] Look at that shot!&#10;[0:12] Zero CGI in this scene."></textarea>
+      <button id="btn-generate-bubbles" type="button" class="btn-ai full-width">Generate Synced Bubbles</button>
+    </div>
 
     <div id="review-events" class="events-list"></div>
 

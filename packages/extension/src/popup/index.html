@@ -8,59 +8,183 @@
 </head>
 <body>
   <header>
-    <h1>Peanut Gallery</h1>
-    <p class="tagline">MST3K meets Pop Up Video</p>
+    <div class="brand">
+      <div class="brand-badge">PG</div>
+      <div>
+        <h1>Peanut <span>Gallery</span></h1>
+        <p class="tagline">MST3K × Pop Up Video</p>
+      </div>
+    </div>
+    <button id="btn-webhub" class="btn-ghost" title="Open Web Hub">Web Hub ↗</button>
   </header>
 
-  <!-- Now Playing Bar -->
-  <div id="now-playing" class="hidden">
-    <div id="np-info">
-      <span id="np-title"></span>
-      <span id="np-mode" class="mode-badge"></span>
+  <!-- Live Video Connection Status -->
+  <div id="video-pill" class="video-pill disconnected">
+    <span id="video-dot" class="dot"></span>
+    <span id="video-status-text" class="video-status-text">Scanning page for video...</span>
+    <span id="video-time" class="video-time">--:--</span>
+    <button id="btn-test-bubble" class="btn-mini hidden" title="Pop a test bubble onto this video">Test</button>
+  </div>
+
+  <!-- Top Tab Switcher -->
+  <div class="tab-bar">
+    <button id="tab-commentaries" class="tab-btn active">Commentaries</button>
+    <button id="tab-party" class="tab-btn">
+      Watch Party <span id="party-live-dot" class="live-dot hidden"></span>
+    </button>
+  </div>
+
+  <!-- ================= TAB 1: COMMENTARIES ================= -->
+  <div id="panel-commentaries">
+    <!-- Now Playing & Live Controls -->
+    <div id="now-playing" class="now-playing hidden">
+      <div class="np-top">
+        <div>
+          <div id="np-title" class="np-title"></div>
+          <span id="np-mode" class="mode-badge"></span>
+        </div>
+        <button id="btn-deactivate" class="btn-stop">Stop</button>
+      </div>
+
+      <div class="np-controls">
+        <div class="control-row">
+          <span class="control-label">Sync Nudge: <strong id="offset-label">0.0s</strong></span>
+          <div class="nudge-group">
+            <button class="btn-nudge" data-nudge="-5000">-5s</button>
+            <button class="btn-nudge" data-nudge="-500">-0.5s</button>
+            <button class="btn-nudge" data-nudge="0">0s</button>
+            <button class="btn-nudge" data-nudge="500">+0.5s</button>
+            <button class="btn-nudge" data-nudge="5000">+5s</button>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <span class="control-label">Style</span>
+          <select id="pref-style" class="mini-select">
+            <option value="popup">Pop-Up</option>
+            <option value="glass">Glass</option>
+            <option value="neon">Neon</option>
+            <option value="minimal">Minimal</option>
+          </select>
+          <label class="toggle-chip">
+            <input type="checkbox" id="pref-silhouettes" />
+            <span>Silhouettes</span>
+          </label>
+        </div>
+
+        <div class="control-row">
+          <span class="control-label">Audio Vol</span>
+          <input type="range" id="pref-volume" min="0" max="1" step="0.05" value="0.85" />
+        </div>
+      </div>
     </div>
-    <button id="btn-deactivate" class="btn-small">Stop</button>
-  </div>
 
-  <!-- Search -->
-  <div class="search-area">
-    <input type="text" id="search-input" placeholder="Search movies for commentaries..." />
-  </div>
-
-  <!-- Results -->
-  <div id="view-search" class="view">
-    <div id="search-results"></div>
-  </div>
-
-  <!-- Track List for a Movie -->
-  <div id="view-tracks" class="view hidden">
-    <button class="btn-back" id="btn-back-search">&larr; Back to search</button>
-    <div id="movie-header" class="movie-header"></div>
-    <div id="tracks-list"></div>
-  </div>
-
-  <!-- Track Detail -->
-  <div id="view-detail" class="view hidden">
-    <button class="btn-back" id="btn-back-tracks">&larr; Back</button>
-    <div id="track-detail"></div>
-    <div id="mode-selector">
-      <label>Commentary mode:</label>
-      <select id="mode-select">
-        <option value="all">Audio + All Text</option>
-        <option value="audio_fixed">Audio + Fixed Text</option>
-        <option value="audio_free">Audio + Free Text</option>
-        <option value="audio_only">Audio Only</option>
-        <option value="fixed_text">Fixed Text Only</option>
-        <option value="free_text">Free Text Only</option>
-      </select>
+    <!-- Search -->
+    <div class="search-area">
+      <input type="text" id="search-input" placeholder="Search movies or browse tracks below..." />
     </div>
-    <button id="btn-activate" class="btn-primary full-width">Play Commentary</button>
+
+    <!-- Search & Featured View -->
+    <div id="view-search" class="view">
+      <div id="search-results"></div>
+      <div id="featured-section">
+        <div class="section-label">Published Tracks</div>
+        <div id="recent-tracks"></div>
+      </div>
+    </div>
+
+    <!-- Track List for a Movie -->
+    <div id="view-tracks" class="view hidden">
+      <button class="btn-back" id="btn-back-search">&larr; Back</button>
+      <div id="movie-header" class="movie-header"></div>
+      <div id="tracks-list"></div>
+    </div>
+
+    <!-- Track Detail -->
+    <div id="view-detail" class="view hidden">
+      <button class="btn-back" id="btn-back-tracks">&larr; Back</button>
+      <div id="track-detail"></div>
+      <div id="mode-selector" class="mode-selector">
+        <label for="mode-select">Commentary mode</label>
+        <select id="mode-select">
+          <option value="all">Audio + Fixed + Pop-Up</option>
+          <option value="audio_fixed">Audio + Fixed Text</option>
+          <option value="audio_free">Audio + Pop-Up Free</option>
+          <option value="audio_only">Audio Only</option>
+          <option value="fixed_text">Fixed Text Only</option>
+          <option value="free_text">Pop-Up Free Only</option>
+        </select>
+      </div>
+      <button id="btn-activate" class="btn-primary full-width">▶ Sync &amp; Play Commentary</button>
+    </div>
   </div>
 
-  <!-- Status -->
-  <div id="status" class="status"></div>
+  <!-- ================= TAB 2: WATCH PARTY ================= -->
+  <div id="panel-party" class="hidden">
+    <!-- Disconnected: Create or Join -->
+    <div id="party-setup">
+      <div class="party-card">
+        <div class="section-label">Sync Netflix, YouTube, Plex, Disney+ &amp; More</div>
+        <input type="text" id="party-name" placeholder="Your name (e.g. Scott)" value="Scott" />
+        <select id="party-control-mode" class="full-select">
+          <option value="everyone">Everyone can Play / Pause / Seek</option>
+          <option value="host_only">Host Only controls playback</option>
+        </select>
+        <button id="btn-party-create" class="btn-teal full-width">Host New Watch Party</button>
+      </div>
+
+      <div class="divider"><span>OR JOIN A FRIEND</span></div>
+
+      <div class="party-card">
+        <div class="join-row">
+          <input type="text" id="party-join-code" placeholder="CODE (e.g. REEL-4821)" />
+          <button id="btn-party-join" class="btn-primary">Join</button>
+        </div>
+      </div>
+
+      <div id="party-error" class="party-error hidden"></div>
+    </div>
+
+    <!-- Connected: Live Room Controls -->
+    <div id="party-active" class="hidden">
+      <div class="party-banner">
+        <div>
+          <div class="party-code-row">
+            <span id="party-code-badge" class="party-code">REEL-0000</span>
+            <button id="btn-copy-code" class="btn-mini">Copy code</button>
+          </div>
+          <div id="party-sync-label" class="party-sync-label">Synced</div>
+        </div>
+        <button id="btn-party-leave" class="btn-stop">Leave</button>
+      </div>
+
+      <button id="btn-share-link" class="btn-share full-width">Share invite link</button>
+
+      <div class="party-actions-row">
+        <button id="btn-party-countdown" class="btn-primary">3-2-1 Sync</button>
+        <button id="btn-party-adbreak" class="btn-ghost">Ad break</button>
+        <button id="btn-party-resync" class="btn-teal">Catch up</button>
+      </div>
+
+      <!-- Live Overlay Chat -->
+      <div class="party-card">
+        <div class="section-label">Live Overlay Chat (Pops on all screens)</div>
+        <form id="party-chat-form" class="join-row">
+          <input type="text" id="party-chat-input" placeholder="Drop a live bubble over the movie..." />
+          <button type="submit" class="btn-teal">Send</button>
+        </form>
+      </div>
+
+      <!-- Connected Audience -->
+      <div class="party-card">
+        <div class="section-label">Synced Audience (<span id="party-member-count">1</span>)</div>
+        <div id="party-members" class="party-members"></div>
+      </div>
+    </div>
+  </div>
 
   <div class="footer">
-    <button id="btn-sidepanel" class="btn-link">Open Creator Tools</button>
+    <button id="btn-sidepanel" class="btn-creator">Open Creator Tools Sidepanel</button>
   </div>
 
   <script type="module" src="./popup.ts"></script>

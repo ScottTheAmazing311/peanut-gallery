@@ -1,12 +1,20 @@
+import {
+  BUBBLE_DEFAULT_DURATION_MS,
+  msToTimestamp,
+  parseTranscriptToBubbles,
+} from '@peanut-gallery/shared';
 import { supabase } from '../shared/api-client';
-import { sendToActiveTab } from '../shared/messaging';
-import type { AddTextEventMessage, VideoStateMessage } from '../shared/messaging';
-import { BUBBLE_DEFAULT_DURATION_MS } from '@peanut-gallery/shared';
-import { msToTimestamp } from '@peanut-gallery/shared';
+import { sendToActiveTab, type AddTextEventMessage, type StoredVideoState } from '../shared/messaging';
 
-// ============================================================
-// State
-// ============================================================
+interface TextEventLocal {
+  id: string;
+  timestampMs: number;
+  durationMs: number;
+  text: string;
+  positionType: 'fixed' | 'free';
+  xPercent: number | null;
+  yPercent: number | null;
+}
 
 interface AppState {
   user: { id: string; email: string; displayName: string } | null;
@@ -25,16 +33,10 @@ interface AppState {
   mediaRecorder: MediaRecorder | null;
   audioChunks: Blob[];
   textEvents: TextEventLocal[];
+  hasConnectedVideo: boolean;
+  videoIsPlaying: boolean;
   videoTimeMs: number;
   videoTimePollId: number | null;
-}
-
-interface TextEventLocal {
-  id: string;
-  timestampMs: number;
-  durationMs: number;
-  text: string;
-  positionType: 'fixed' | 'free';
 }
 
 const state: AppState = {
@@ -47,13 +49,11 @@ const state: AppState = {
   mediaRecorder: null,
   audioChunks: [],
   textEvents: [],
+  hasConnectedVideo: false,
+  videoIsPlaying: false,
   videoTimeMs: 0,
   videoTimePollId: null,
 };
-
-// ============================================================
-// DOM refs
-// ============================================================
 
 const $ = (sel: string) => document.querySelector(sel) as HTMLElement;
 const screens = {
@@ -65,16 +65,11 @@ const screens = {
   review: $('#screen-review'),
 };
 
-// ============================================================
-// Navigation
-// ============================================================
-
 function showScreen(name: keyof typeof screens) {
   Object.values(screens).forEach((s) => s.classList.add('hidden'));
   screens[name].classList.remove('hidden');
 }
 
-// Back buttons
 document.querySelectorAll('.btn-back').forEach((btn) => {
   btn.addEventListener('click', () => {
     const target = (btn as HTMLElement).dataset.back as keyof typeof screens;
@@ -82,14 +77,29 @@ document.querySelectorAll('.btn-back').forEach((btn) => {
   });
 });
 
+// Listen for drag-and-drop position updates from the video overlay
+chrome.runtime.onMessage.addListener((msg) => {
+  if (msg?.type === 'BUBBLE_MOVED') {
+    const { id, xPercent, yPercent } = msg.payload;
+    const ev = state.textEvents.find((e) => e.id === id);
+    if (ev) {
+      ev.positionType = 'free';
+      ev.xPercent = xPercent;
+      ev.yPercent = yPercent;
+    }
+  }
+});
+
 // ============================================================
 // Auth
 // ============================================================
 
 async function checkAuth() {
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
   if (user) {
-    // Fetch profile
     const { data: profile } = await supabase
       .from('users')
       .select('display_name')
@@ -99,7 +109,7 @@ async function checkAuth() {
     state.user = {
       id: user.id,
       email: user.email || '',
-      displayName: profile?.display_name || 'Anonymous',
+      displayName: profile?.display_name || 'Creator',
     };
     $('#user-info').classList.remove('hidden');
     $('#user-name').textContent = state.user.displayName;
@@ -128,7 +138,7 @@ $('#btn-login').addEventListener('click', async (e) => {
 $('#btn-signup').addEventListener('click', async () => {
   const email = ($('#auth-email') as HTMLInputElement).value;
   const password = ($('#auth-password') as HTMLInputElement).value;
-  const displayName = ($('#auth-display-name') as HTMLInputElement).value || 'Anonymous';
+  const displayName = ($('#auth-display-name') as HTMLInputElement).value || 'Creator';
 
   const { error } = await supabase.auth.signUp({
     email,
@@ -139,7 +149,6 @@ $('#btn-signup').addEventListener('click', async () => {
     showError('auth-error', error.message);
   } else {
     hideError('auth-error');
-    // Auto-sign in after signup (Supabase does this by default when email confirm is off)
     await checkAuth();
   }
 });
@@ -154,7 +163,7 @@ $('#logout-btn').addEventListener('click', async () => {
 });
 
 // ============================================================
-// Home — User's tracks
+// Home — User's Tracks
 // ============================================================
 
 async function loadUserTracks() {
@@ -191,8 +200,8 @@ async function loadUserTracks() {
     item.className = 'track-item';
     item.innerHTML = `
       <div class="track-info">
-        <div class="track-title">${track.title}</div>
-        <div class="track-meta">${movie?.title || 'Unknown'} (${movie?.year || ''})</div>
+        <div class="track-title">${escapeHtml(track.title)}</div>
+        <div class="track-meta">${escapeHtml(movie?.title || 'Unknown')} (${movie?.year || ''})</div>
         <span class="status-badge ${track.status}">${track.status}</span>
       </div>
       <button class="btn-delete-track" data-track-id="${track.id}" title="Delete track">✕</button>
@@ -212,8 +221,8 @@ async function loadUserTracks() {
         movieId: track.movie_id,
         title: track.title,
         creatorId: creator?.id || '',
-        speakerLabel: creator?.speaker_label || '',
-        speakerColor: creator?.speaker_color || '#FF6B6B',
+        speakerLabel: creator?.speaker_label || state.user?.displayName || 'Host',
+        speakerColor: creator?.speaker_color || '#FF5E6C',
       };
       loadTrackEvents(track.id);
       showScreen('record');
@@ -235,10 +244,9 @@ $('#btn-new-track').addEventListener('click', () => {
 // ============================================================
 
 let searchTimeout: number | null = null;
-
 $('#tmdb-search').addEventListener('input', () => {
   if (searchTimeout) clearTimeout(searchTimeout);
-  searchTimeout = window.setTimeout(searchTMDB, 400);
+  searchTimeout = window.setTimeout(searchTMDB, 350);
 });
 
 async function searchTMDB() {
@@ -261,7 +269,7 @@ async function searchTMDB() {
     );
     const data = await res.json();
     renderSearchResults(data.results || []);
-  } catch (err) {
+  } catch {
     $('#search-results').innerHTML = '<p class="empty-state">Search failed</p>';
   }
 }
@@ -269,24 +277,20 @@ async function searchTMDB() {
 function renderSearchResults(results: any[]) {
   const container = $('#search-results');
   container.innerHTML = '';
-
   if (results.length === 0) {
     container.innerHTML = '<p class="empty-state">No movies found</p>';
     return;
   }
 
-  for (const movie of results.slice(0, 15)) {
+  for (const movie of results.slice(0, 12)) {
     const year = movie.release_date?.split('-')[0] || '?';
-    const posterUrl = movie.poster_path
-      ? `https://image.tmdb.org/t/p/w92${movie.poster_path}`
-      : '';
-
+    const posterUrl = movie.poster_path ? `https://image.tmdb.org/t/p/w92${movie.poster_path}` : '';
     const item = document.createElement('div');
     item.className = 'movie-result';
     item.innerHTML = `
-      ${posterUrl ? `<img src="${posterUrl}" alt="" />` : '<div style="width:40px;height:60px;background:#333;border-radius:4px"></div>'}
+      ${posterUrl ? `<img src="${posterUrl}" alt="" />` : '<div style="width:38px;height:56px;background:#1e1e30;border-radius:5px"></div>'}
       <div class="movie-info">
-        <div class="movie-title">${movie.title}</div>
+        <div class="movie-title">${escapeHtml(movie.title)}</div>
         <div class="movie-year">${year}</div>
       </div>
     `;
@@ -296,22 +300,18 @@ function renderSearchResults(results: any[]) {
 }
 
 async function selectMovie(movie: any) {
-  // Fetch full movie details for runtime
   const apiToken = import.meta.env.VITE_TMDB_API_TOKEN;
   let runtime = 0;
   try {
-    const res = await fetch(
-      `https://api.themoviedb.org/3/movie/${movie.id}?language=en-US`,
-      { headers: { Authorization: `Bearer ${apiToken}`, accept: 'application/json' } },
-    );
+    const res = await fetch(`https://api.themoviedb.org/3/movie/${movie.id}?language=en-US`, {
+      headers: { Authorization: `Bearer ${apiToken}`, accept: 'application/json' },
+    });
     const detail = await res.json();
     runtime = detail.runtime || 0;
   } catch {}
 
-  const year = parseInt(movie.release_date?.split('-')[0]) || 0;
-  const posterUrl = movie.poster_path
-    ? `https://image.tmdb.org/t/p/w154${movie.poster_path}`
-    : '';
+  const year = parseInt(movie.release_date?.split('-')[0], 10) || 0;
+  const posterUrl = movie.poster_path ? `https://image.tmdb.org/t/p/w154${movie.poster_path}` : '';
 
   state.selectedMovie = {
     tmdbId: movie.id,
@@ -321,14 +321,16 @@ async function selectMovie(movie: any) {
     runtime,
   };
 
-  // Show create screen with movie info
   $('#selected-movie').innerHTML = `
     ${posterUrl ? `<img src="${posterUrl}" alt="" />` : ''}
-    <div class="movie-info">
-      <div class="movie-title">${movie.title}</div>
+    <div>
+      <div class="movie-title">${escapeHtml(movie.title)}</div>
       <div class="movie-year">${year}${runtime ? ` · ${runtime} min` : ''}</div>
     </div>
   `;
+  if (state.user) {
+    ($('#speaker-label') as HTMLInputElement).value = state.user.displayName;
+  }
   showScreen('create');
 }
 
@@ -344,16 +346,12 @@ $('#create-form').addEventListener('submit', async (e) => {
   const description = ($('#track-description') as HTMLTextAreaElement).value.trim();
   const speakerLabel = ($('#speaker-label') as HTMLInputElement).value.trim();
   const speakerColor = ($('#speaker-color') as HTMLInputElement).value;
-
   if (!title || !speakerLabel) return;
 
   try {
-    // Generate IDs client-side to avoid needing .select() after insert
-    // (SELECT RLS on commentary_tracks requires track_creators to exist first)
     const trackId = crypto.randomUUID();
     const creatorId = crypto.randomUUID();
 
-    // Check if movie already exists
     const { data: existingMovie } = await supabase
       .from('movies')
       .select('id')
@@ -365,51 +363,37 @@ $('#create-form').addEventListener('submit', async (e) => {
       realMovieId = existingMovie.id;
     } else {
       realMovieId = crypto.randomUUID();
-      const { error: movieError } = await supabase
-        .from('movies')
-        .insert({
-          id: realMovieId,
-          tmdb_id: state.selectedMovie.tmdbId,
-          title: state.selectedMovie.title,
-          year: state.selectedMovie.year,
-          poster_url: state.selectedMovie.posterUrl || null,
-          backdrop_url: null,
-          runtime_minutes: state.selectedMovie.runtime,
-        });
+      const { error: movieError } = await supabase.from('movies').insert({
+        id: realMovieId,
+        tmdb_id: state.selectedMovie.tmdbId,
+        title: state.selectedMovie.title,
+        year: state.selectedMovie.year,
+        poster_url: state.selectedMovie.posterUrl || null,
+        backdrop_url: null,
+        runtime_minutes: state.selectedMovie.runtime,
+      });
       if (movieError) throw movieError;
     }
 
-    // Create track_creator first (so SELECT policy on track works),
-    // but we need the track to exist for the FK...
-    // Instead: insert track without select, then creator, then we can read both.
-
-    // Create commentary track
-    const { error: trackError } = await supabase
-      .from('commentary_tracks')
-      .insert({
-        id: trackId,
-        movie_id: realMovieId,
-        title,
-        description: description || null,
-        has_audio: false,
-        status: 'draft',
-        duration_ms: (state.selectedMovie.runtime || 120) * 60 * 1000,
-      });
-
+    const { error: trackError } = await supabase.from('commentary_tracks').insert({
+      id: trackId,
+      movie_id: realMovieId,
+      title,
+      description: description || null,
+      has_audio: false,
+      status: 'draft',
+      duration_ms: (state.selectedMovie.runtime || 120) * 60 * 1000,
+    });
     if (trackError) throw trackError;
 
-    // Create track_creator entry
-    const { error: creatorError } = await supabase
-      .from('track_creators')
-      .insert({
-        id: creatorId,
-        track_id: trackId,
-        user_id: state.user.id,
-        speaker_label: speakerLabel,
-        color: speakerColor,
-        role: 'owner',
-      });
-
+    const { error: creatorError } = await supabase.from('track_creators').insert({
+      id: creatorId,
+      track_id: trackId,
+      user_id: state.user.id,
+      speaker_label: speakerLabel,
+      color: speakerColor,
+      role: 'owner',
+    });
     if (creatorError) throw creatorError;
 
     state.currentTrack = {
@@ -421,9 +405,9 @@ $('#create-form').addEventListener('submit', async (e) => {
       speakerColor,
     };
     state.textEvents = [];
-
     hideError('create-error');
     showScreen('record');
+    renderEventsList();
     startVideoTimePoll();
   } catch (err: any) {
     showError('create-error', err.message || 'Failed to create track');
@@ -431,22 +415,62 @@ $('#create-form').addEventListener('submit', async (e) => {
 });
 
 // ============================================================
-// Recording
+// Video Sync Polling (Direct Active-Tab Query + Storage Fallback)
 // ============================================================
+
+async function pollVideoStateOnce() {
+  let vs: StoredVideoState | null = null;
+  try {
+    const res = (await sendToActiveTab({ type: 'GET_VIDEO_STATE' })) as
+      | { type: 'VIDEO_STATE'; payload: StoredVideoState }
+      | null;
+    if (res?.payload?.hasVideo) {
+      vs = res.payload;
+    }
+  } catch {}
+
+  if (!vs) {
+    try {
+      const stored = await chrome.storage.local.get('pgVideoState');
+      const candidate = stored.pgVideoState as StoredVideoState | undefined;
+      if (candidate?.hasVideo && Date.now() - (candidate.updatedAt || 0) < 4000) {
+        vs = candidate;
+      }
+    } catch {}
+  }
+
+  const playBtn = $('#btn-play-pause') as HTMLButtonElement;
+  const badge = $('#sync-source-badge');
+
+  if (vs && vs.hasVideo) {
+    state.hasConnectedVideo = true;
+    state.videoIsPlaying = vs.isPlaying;
+    state.videoTimeMs = vs.currentTimeMs;
+    $('#connection-time').textContent = msToTimestamp(Math.round(vs.currentTimeMs));
+    $('#connection-title').textContent = vs.pageTitle || vs.pageUrl || 'Video Connected';
+    $('#connection-dot').className = 'dot-connected';
+    playBtn.textContent = vs.isPlaying ? '⏸' : '▶';
+    playBtn.disabled = false;
+    badge.textContent = 'Video Sync';
+    badge.classList.remove('fallback');
+  } else {
+    state.hasConnectedVideo = false;
+    state.videoIsPlaying = false;
+    $('#connection-time').textContent = state.isRecording
+      ? msToTimestamp(Date.now() - state.recordingStartTime)
+      : '--:--';
+    $('#connection-title').textContent = 'No video detected — using timer fallback';
+    $('#connection-dot').className = 'dot-disconnected';
+    playBtn.disabled = true;
+    badge.textContent = 'Timer Fallback';
+    badge.classList.add('fallback');
+  }
+}
 
 function startVideoTimePoll() {
   stopVideoTimePoll();
-  state.videoTimePollId = window.setInterval(async () => {
-    try {
-      const result = await chrome.storage.local.get('pgVideoState');
-      if (result.pgVideoState) {
-        state.videoTimeMs = result.pgVideoState.currentTimeMs;
-        $('#video-time-display').textContent = msToTimestamp(Math.round(state.videoTimeMs));
-      }
-    } catch {
-      // Storage read failed
-    }
-  }, 500);
+  pollVideoStateOnce();
+  state.videoTimePollId = window.setInterval(pollVideoStateOnce, 400);
 }
 
 function stopVideoTimePoll() {
@@ -456,14 +480,25 @@ function stopVideoTimePoll() {
   }
 }
 
+$('#btn-play-pause').addEventListener('click', () => {
+  sendToActiveTab({ type: state.videoIsPlaying ? 'PAUSE_VIDEO' : 'PLAY_VIDEO' });
+});
+$('#btn-seek-back').addEventListener('click', () => {
+  sendToActiveTab({ type: 'SEEK_VIDEO', payload: { timeMs: -5000, relative: true } });
+});
+$('#btn-seek-fwd').addEventListener('click', () => {
+  sendToActiveTab({ type: 'SEEK_VIDEO', payload: { timeMs: 5000, relative: true } });
+});
+
+// ============================================================
+// Recording & Thought Authoring
+// ============================================================
+
 let recordTimer: number | null = null;
 
 $('#btn-toggle-record').addEventListener('click', async () => {
-  if (!state.isRecording) {
-    await startRecording();
-  } else {
-    stopRecording();
-  }
+  if (!state.isRecording) await startRecording();
+  else stopRecording();
 });
 
 async function startRecording() {
@@ -471,44 +506,38 @@ async function startRecording() {
   state.recordingStartTime = Date.now();
   state.audioChunks = [];
 
+  if (state.hasConnectedVideo) {
+    sendToActiveTab({ type: 'PLAY_VIDEO' });
+  }
+
   const btn = $('#btn-toggle-record');
   btn.textContent = 'Stop Recording';
   btn.classList.add('recording');
   $('.indicator').classList.add('active');
 
-  // Start audio recording if enabled
   if (($('#record-audio-toggle') as HTMLInputElement).checked) {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      state.mediaRecorder = new MediaRecorder(stream, {
-        mimeType: 'audio/webm;codecs=opus',
-      });
+      state.mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus' });
       state.mediaRecorder.ondataavailable = (e) => {
         if (e.data.size > 0) state.audioChunks.push(e.data);
       };
-      state.mediaRecorder.start(1000); // collect chunks every second
+      state.mediaRecorder.start(1000);
       state.recordAudio = true;
-    } catch (err) {
-      console.warn('[PeanutGallery] Mic access denied:', err);
+    } catch {
       state.recordAudio = false;
     }
   } else {
     state.recordAudio = false;
   }
 
-  // Update record timer display
   recordTimer = window.setInterval(() => {
-    const elapsed = Date.now() - state.recordingStartTime;
-    $('#record-time').textContent = msToTimestamp(elapsed);
-  }, 500);
-
-  // Enable thought input
-  ($('#btn-add-thought') as HTMLButtonElement).disabled = false;
+    $('#record-time').textContent = msToTimestamp(Date.now() - state.recordingStartTime);
+  }, 300);
 }
 
 function stopRecording() {
   state.isRecording = false;
-
   const btn = $('#btn-toggle-record');
   btn.textContent = 'Start Recording';
   btn.classList.remove('recording');
@@ -518,32 +547,42 @@ function stopRecording() {
     state.mediaRecorder.stop();
     state.mediaRecorder.stream.getTracks().forEach((t) => t.stop());
   }
-
   if (recordTimer) {
     clearInterval(recordTimer);
     recordTimer = null;
   }
 }
 
-// Add thought bubble
-$('#btn-add-thought').addEventListener('click', () => {
-  const textarea = $('#thought-text') as HTMLTextAreaElement;
-  const text = textarea.value.trim();
+$('#thought-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const input = $('#thought-text') as HTMLInputElement;
+  const text = input.value.trim();
   if (!text || !state.currentTrack) return;
 
+  const positionType = ($('#bubble-position') as HTMLSelectElement).value as 'fixed' | 'free';
+  const durationMs = Number(($('#bubble-duration') as HTMLSelectElement).value) || BUBBLE_DEFAULT_DURATION_MS;
   const eventId = crypto.randomUUID();
-  const timestampMs = Math.round(state.videoTimeMs);
 
-  const localEvent: TextEventLocal = {
+  // Smart timestamp: exact video time when connected, otherwise elapsed recording time (never stuck at 0:00!)
+  const timestampMs = state.hasConnectedVideo
+    ? Math.round(state.videoTimeMs)
+    : state.isRecording
+      ? Math.max(0, Date.now() - state.recordingStartTime)
+      : Math.round(state.videoTimeMs);
+
+  const xPercent = positionType === 'free' ? 54 : null;
+  const yPercent = positionType === 'free' ? 18 : null;
+
+  state.textEvents.push({
     id: eventId,
     timestampMs,
-    durationMs: BUBBLE_DEFAULT_DURATION_MS,
+    durationMs,
     text,
-    positionType: 'fixed',
-  };
-  state.textEvents.push(localEvent);
+    positionType,
+    xPercent,
+    yPercent,
+  });
 
-  // Send to content script to show on video
   sendToActiveTab({
     type: 'ADD_TEXT_EVENT',
     payload: {
@@ -552,28 +591,24 @@ $('#btn-add-thought').addEventListener('click', () => {
       speakerLabel: state.currentTrack.speakerLabel,
       speakerColor: state.currentTrack.speakerColor,
       timestampMs,
-      durationMs: BUBBLE_DEFAULT_DURATION_MS,
-      positionType: 'fixed',
+      durationMs,
+      positionType,
+      xPercent: xPercent ?? undefined,
+      yPercent: yPercent ?? undefined,
+      draggable: positionType === 'free',
     },
   } as AddTextEventMessage);
 
-  textarea.value = '';
+  input.value = '';
+  input.focus();
   renderEventsList();
 });
 
-// Allow Enter to add thought (Shift+Enter for newline)
-$('#thought-text').addEventListener('keydown', (e: Event) => {
-  const ke = e as KeyboardEvent;
-  if (ke.key === 'Enter' && !ke.shiftKey) {
-    ke.preventDefault();
-    $('#btn-add-thought').click();
-  }
-});
-
 function renderEventsList() {
+  $('#events-count').textContent = String(state.textEvents.length);
   const container = $('#events-list');
   if (state.textEvents.length === 0) {
-    container.innerHTML = '<p class="empty-state">No events yet</p>';
+    container.innerHTML = '<p class="empty-state">No thought bubbles yet — type one above!</p>';
     return;
   }
 
@@ -584,27 +619,26 @@ function renderEventsList() {
     item.className = 'event-item';
     item.innerHTML = `
       <span class="event-time">${msToTimestamp(ev.timestampMs)}</span>
-      <span class="event-text">${escapeHtml(ev.text)}</span>
+      <span class="event-text">${escapeHtml(ev.text)}${
+      ev.positionType === 'free' ? '<span class="event-tag">Pop-Up</span>' : ''
+    }</span>
       <div class="event-actions">
         <button data-delete="${ev.id}" title="Delete">✕</button>
       </div>
     `;
-    container.appendChild(item);
-  }
-
-  // Delete handlers
-  container.querySelectorAll('[data-delete]').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
+    item.addEventListener('click', () => {
+      sendToActiveTab({ type: 'SEEK_VIDEO', payload: { timeMs: ev.timestampMs } });
+    });
+    item.querySelector('[data-delete]')!.addEventListener('click', (e) => {
       e.stopPropagation();
-      const id = (btn as HTMLElement).dataset.delete!;
-      state.textEvents = state.textEvents.filter((ev) => ev.id !== id);
-      sendToActiveTab({ type: 'REMOVE_TEXT_EVENT', payload: { id } });
+      state.textEvents = state.textEvents.filter((x) => x.id !== ev.id);
+      sendToActiveTab({ type: 'REMOVE_TEXT_EVENT', payload: { id: ev.id } });
       renderEventsList();
     });
-  });
+    container.appendChild(item);
+  }
 }
 
-// Stop & Review
 $('#btn-stop-save').addEventListener('click', () => {
   if (state.isRecording) stopRecording();
   stopVideoTimePoll();
@@ -613,22 +647,23 @@ $('#btn-stop-save').addEventListener('click', () => {
 });
 
 // ============================================================
-// Review Screen
+// Review & Auto-Generate Bubbles
 // ============================================================
 
 function showReviewScreen() {
   showScreen('review');
-
   if (!state.currentTrack) return;
 
   $('#review-track-info').innerHTML = `
-    <h3>${escapeHtml(state.currentTrack.title)}</h3>
-    <p style="color:#888;font-size:13px">${state.textEvents.length} text events${state.recordAudio && state.audioChunks.length > 0 ? ' + audio' : ''}</p>
+    <div style="font-weight:800;font-size:14px">${escapeHtml(state.currentTrack.title)}</div>
+    <div style="color:#8f8fa8;font-size:12px;margin-top:2px">${state.textEvents.length} bubbles${
+    state.recordAudio && state.audioChunks.length > 0 ? ' + recorded audio' : ''
+  }</div>
   `;
 
   const container = $('#review-events');
   if (state.textEvents.length === 0) {
-    container.innerHTML = '<p class="empty-state">No text events</p>';
+    container.innerHTML = '<p class="empty-state">No text events yet</p>';
     return;
   }
 
@@ -640,25 +675,42 @@ function showReviewScreen() {
     item.innerHTML = `
       <span class="event-time">${msToTimestamp(ev.timestampMs)}</span>
       <div class="event-text">
-        <div style="color:${state.currentTrack!.speakerColor}" class="event-speaker">${escapeHtml(state.currentTrack!.speakerLabel)}</div>
+        <div style="color:${state.currentTrack.speakerColor};font-weight:700;font-size:11px">${escapeHtml(
+      state.currentTrack.speakerLabel,
+    )}</div>
         ${escapeHtml(ev.text)}
       </div>
       <div class="event-actions">
         <button data-delete-review="${ev.id}" title="Delete">✕</button>
       </div>
     `;
-    container.appendChild(item);
-  }
-
-  container.querySelectorAll('[data-delete-review]').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
+    item.querySelector('[data-delete-review]')!.addEventListener('click', (e) => {
       e.stopPropagation();
-      const id = (btn as HTMLElement).dataset.deleteReview!;
-      state.textEvents = state.textEvents.filter((ev) => ev.id !== id);
+      state.textEvents = state.textEvents.filter((x) => x.id !== ev.id);
       showReviewScreen();
     });
-  });
+    container.appendChild(item);
+  }
 }
+
+$('#btn-generate-bubbles').addEventListener('click', () => {
+  const raw = ($('#ai-transcript') as HTMLTextAreaElement).value.trim();
+  if (!raw || !state.currentTrack) return;
+  const generated = parseTranscriptToBubbles(raw, state.currentTrack.speakerLabel);
+  for (const g of generated) {
+    state.textEvents.push({
+      id: crypto.randomUUID(),
+      timestampMs: g.timestamp_ms,
+      durationMs: g.duration_ms,
+      text: g.text,
+      positionType: 'fixed',
+      xPercent: null,
+      yPercent: null,
+    });
+  }
+  ($('#ai-transcript') as HTMLTextAreaElement).value = '';
+  showReviewScreen();
+});
 
 $('#btn-back-record').addEventListener('click', () => {
   showScreen('record');
@@ -669,13 +721,8 @@ $('#btn-back-record').addEventListener('click', () => {
 $('#btn-publish').addEventListener('click', () => saveTrack('published'));
 $('#btn-save-draft').addEventListener('click', () => saveTrack('draft'));
 
-// ============================================================
-// Save / Publish
-// ============================================================
-
 async function saveTrack(status: 'draft' | 'published') {
   if (!state.currentTrack || !state.user) return;
-
   const publishBtn = $('#btn-publish') as HTMLButtonElement;
   const draftBtn = $('#btn-save-draft') as HTMLButtonElement;
   publishBtn.disabled = true;
@@ -683,7 +730,6 @@ async function saveTrack(status: 'draft' | 'published') {
   publishBtn.textContent = 'Saving...';
 
   try {
-    // Save text events
     if (state.textEvents.length > 0) {
       const rows = state.textEvents.map((ev) => ({
         id: ev.id,
@@ -693,29 +739,22 @@ async function saveTrack(status: 'draft' | 'published') {
         duration_ms: ev.durationMs,
         text: ev.text,
         position_type: ev.positionType,
-        x_percent: null,
-        y_percent: null,
+        x_percent: ev.xPercent,
+        y_percent: ev.yPercent,
       }));
-
-      const { error: eventsError } = await supabase.from('text_events').upsert(rows);
-      if (eventsError) throw eventsError;
+      const { error } = await supabase.from('text_events').upsert(rows);
+      if (error) throw error;
     }
 
-    // Save audio if recorded
     if (state.recordAudio && state.audioChunks.length > 0) {
       const audioBlob = new Blob(state.audioChunks, { type: 'audio/webm' });
       const storagePath = `${state.user.id}/${state.currentTrack.id}/commentary.webm`;
 
       const { error: uploadError } = await supabase.storage
         .from('commentary-audio')
-        .upload(storagePath, audioBlob, {
-          contentType: 'audio/webm',
-          upsert: true,
-        });
-
+        .upload(storagePath, audioBlob, { contentType: 'audio/webm', upsert: true });
       if (uploadError) throw uploadError;
 
-      // Insert or update audio_track record
       const { data: existing } = await supabase
         .from('audio_tracks')
         .select('id')
@@ -736,20 +775,14 @@ async function saveTrack(status: 'draft' | 'published') {
         });
       }
 
-      // Mark track as having audio
       await supabase
         .from('commentary_tracks')
         .update({ has_audio: true })
         .eq('id', state.currentTrack.id);
     }
 
-    // Update track status
-    await supabase
-      .from('commentary_tracks')
-      .update({ status })
-      .eq('id', state.currentTrack.id);
+    await supabase.from('commentary_tracks').update({ status }).eq('id', state.currentTrack.id);
 
-    // Done — go back to home
     state.currentTrack = null;
     state.textEvents = [];
     state.audioChunks = [];
@@ -764,14 +797,10 @@ async function saveTrack(status: 'draft' | 'published') {
   }
 }
 
-// ============================================================
-// Load existing track events (when resuming a draft)
-// ============================================================
-
 async function loadTrackEvents(trackId: string) {
   const { data } = await supabase
     .from('text_events')
-    .select('id, timestamp_ms, duration_ms, text, position_type')
+    .select('id, timestamp_ms, duration_ms, text, position_type, x_percent, y_percent')
     .eq('track_id', trackId)
     .order('timestamp_ms');
 
@@ -781,13 +810,11 @@ async function loadTrackEvents(trackId: string) {
     durationMs: ev.duration_ms,
     text: ev.text,
     positionType: ev.position_type as 'fixed' | 'free',
+    xPercent: ev.x_percent,
+    yPercent: ev.y_percent,
   }));
   renderEventsList();
 }
-
-// ============================================================
-// Helpers
-// ============================================================
 
 function showError(id: string, msg: string) {
   const el = $(`#${id}`);
@@ -804,9 +831,5 @@ function escapeHtml(str: string): string {
   div.textContent = str;
   return div.innerHTML;
 }
-
-// ============================================================
-// Init
-// ============================================================
 
 checkAuth();

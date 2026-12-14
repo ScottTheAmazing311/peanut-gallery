@@ -1,7 +1,15 @@
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 
+export function isServerSupabaseConfigured(): boolean {
+  return Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL &&
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  );
+}
+
 export async function createClient() {
+  if (!isServerSupabaseConfigured()) return null;
   const cookieStore = await cookies();
 
   return createServerClient(

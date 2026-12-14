@@ -1,19 +1,23 @@
-// Typed message protocol between content script, service worker, popup, and sidepanel
+import type { BubbleStyle, CommentaryMode, PartyControlMode } from '@peanut-gallery/shared';
 
-// ---- Content script messages (content → sidepanel/background) ----
+export type { BubbleStyle, CommentaryMode, PartyControlMode };
+
+export interface StoredVideoState {
+  currentTimeMs: number;
+  isPlaying: boolean;
+  playbackRate: number;
+  duration: number;
+  hasVideo: boolean;
+  isPiP: boolean;
+  pageTitle: string;
+  pageUrl: string;
+  updatedAt: number;
+}
 
 export interface VideoStateMessage {
   type: 'VIDEO_STATE';
-  payload: {
-    currentTimeMs: number;
-    isPlaying: boolean;
-    playbackRate: number;
-    duration: number;
-    hasVideo: boolean;
-  };
+  payload: StoredVideoState;
 }
-
-// ---- Request messages (sidepanel/popup → content script) ----
 
 export interface GetVideoStateMessage {
   type: 'GET_VIDEO_STATE';
@@ -31,6 +35,16 @@ export interface AddTextEventMessage {
     positionType: 'fixed' | 'free';
     xPercent?: number;
     yPercent?: number;
+    draggable?: boolean;
+  };
+}
+
+export interface BubbleMovedMessage {
+  type: 'BUBBLE_MOVED';
+  payload: {
+    id: string;
+    xPercent: number;
+    yPercent: number;
   };
 }
 
@@ -43,21 +57,28 @@ export interface ClearOverlayMessage {
   type: 'CLEAR_OVERLAY';
 }
 
-export interface StartRecordingMessage {
-  type: 'START_RECORDING';
+export interface PlayVideoMessage {
+  type: 'PLAY_VIDEO';
 }
 
-export interface StopRecordingMessage {
-  type: 'STOP_RECORDING';
+export interface PauseVideoMessage {
+  type: 'PAUSE_VIDEO';
 }
 
-// ---- M3: Viewer playback messages ----
+export interface SeekVideoMessage {
+  type: 'SEEK_VIDEO';
+  payload: { timeMs: number; relative?: boolean };
+}
 
 export interface ActivateTrackMessage {
   type: 'ACTIVATE_TRACK';
   payload: {
     trackId: string;
     mode: CommentaryMode;
+    bubbleStyle?: BubbleStyle;
+    silhouetteMode?: boolean;
+    offsetMs?: number;
+    volume?: number;
   };
 }
 
@@ -70,12 +91,14 @@ export interface SetCommentaryModeMessage {
   payload: { mode: CommentaryMode };
 }
 
-export interface TrackStatusMessage {
-  type: 'TRACK_STATUS';
+export interface UpdateOverlayPrefsMessage {
+  type: 'UPDATE_OVERLAY_PREFS';
   payload: {
-    active: boolean;
-    trackId: string | null;
-    mode: CommentaryMode | null;
+    bubbleStyle?: BubbleStyle;
+    silhouetteMode?: boolean;
+    offsetMs?: number;
+    volume?: number;
+    duckVideo?: boolean;
   };
 }
 
@@ -83,29 +106,96 @@ export interface GetTrackStatusMessage {
   type: 'GET_TRACK_STATUS';
 }
 
-export type CommentaryMode = 'audio_only' | 'fixed_text' | 'free_text' | 'audio_fixed' | 'audio_free' | 'all';
+export interface PartyCreateMessage {
+  type: 'PARTY_CREATE';
+  payload: { name?: string; color?: string; controlMode?: PartyControlMode };
+}
+
+export interface PartyJoinMessage {
+  type: 'PARTY_JOIN';
+  payload: { code: string; name?: string; color?: string };
+}
+
+export interface PartyLeaveMessage {
+  type: 'PARTY_LEAVE';
+}
+
+export interface PartyGetStatusMessage {
+  type: 'PARTY_GET_STATUS';
+}
+
+export interface PartyCountdownMessage {
+  type: 'PARTY_COUNTDOWN';
+}
+
+export interface PartyResyncMessage {
+  type: 'PARTY_RESYNC';
+}
+
+export interface PartyAdBreakMessage {
+  type: 'PARTY_AD_BREAK';
+  payload: { active: boolean };
+}
+
+export interface PartySendBubbleMessage {
+  type: 'PARTY_SEND_BUBBLE';
+  payload: { text: string; positionType?: 'fixed' | 'free'; isReaction?: boolean };
+}
+
+export interface PartySetControlModeMessage {
+  type: 'PARTY_SET_CONTROL_MODE';
+  payload: { controlMode: PartyControlMode };
+}
+
+export interface SendTestBubbleMessage {
+  type: 'SEND_TEST_BUBBLE';
+  payload?: { text?: string; speakerLabel?: string; speakerColor?: string };
+}
+
+export interface TrackStatusMessage {
+  type: 'TRACK_STATUS';
+  payload: {
+    active: boolean;
+    trackId: string | null;
+    mode: CommentaryMode | null;
+    offsetMs: number;
+    bubbleStyle: BubbleStyle;
+    silhouetteMode: boolean;
+    volume: number;
+  };
+}
 
 export type Message =
   | VideoStateMessage
   | GetVideoStateMessage
   | AddTextEventMessage
+  | BubbleMovedMessage
   | RemoveTextEventMessage
   | ClearOverlayMessage
-  | StartRecordingMessage
-  | StopRecordingMessage
+  | PlayVideoMessage
+  | PauseVideoMessage
+  | SeekVideoMessage
   | ActivateTrackMessage
   | DeactivateTrackMessage
   | SetCommentaryModeMessage
+  | UpdateOverlayPrefsMessage
+  | GetTrackStatusMessage
   | TrackStatusMessage
-  | GetTrackStatusMessage;
-
-// ---- Helpers ----
+  | PartyCreateMessage
+  | PartyJoinMessage
+  | PartyLeaveMessage
+  | PartyGetStatusMessage
+  | PartyCountdownMessage
+  | PartyResyncMessage
+  | PartyAdBreakMessage
+  | PartySendBubbleMessage
+  | PartySetControlModeMessage
+  | SendTestBubbleMessage;
 
 export function sendToRuntime(message: Message): Promise<unknown> {
   return chrome.runtime.sendMessage(message);
 }
 
 export async function sendToActiveTab(message: Message): Promise<unknown> {
-  // Route through background service worker which has chrome.tabs access
   return chrome.runtime.sendMessage({ type: 'RELAY_TO_TAB', payload: message });
 }

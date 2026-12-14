@@ -1,1 +1,90 @@
 @import "tailwindcss";
+
+:root {
+  --bg-ground: #0b0b0d;
+  --bg-surface: #131316;
+  --bg-elevated: #1a1a1f;
+  --border-hairline: #232329;
+  --text-primary: #f5f2eb;
+  --text-secondary: #8e8c87;
+  --accent-amber: #e8a838;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--bg-ground);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+@keyframes pgGlassIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pgPopSpring {
+  0% {
+    opacity: 0;
+    transform: scale(0.86) translateY(6px);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.02) translateY(-1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes pgSilhouetteTalk {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+.animate-pg-glass {
+  animation: pgGlassIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-pg-pop {
+  animation: pgPopSpring 0.3s cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+}
+
+.animate-silhouette-talk {
+  animation: pgSilhouetteTalk 0.95s ease-in-out infinite;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #0b0b0d;
+}
+::-webkit-scrollbar-thumb {
+  background: #27272e;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3a3a44;
+}
+
+input[type="range"] {
+  accent-color: #e8a838;
+}

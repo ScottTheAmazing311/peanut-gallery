@@ -1,4 +1,3 @@
-import { POLL_INTERVAL_MS, AUDIO_DRIFT_CHECK_MS, AUDIO_DRIFT_THRESHOLD_MS } from '@peanut-gallery/shared';
 import type { TextEvent, TrackCreator } from '@peanut-gallery/shared';
 import type { CommentaryMode } from './messaging';
 import type { BubbleData } from '../content/overlay-renderer';
@@ -15,9 +14,9 @@ export class SyncEngine {
   private textEvents: TextEvent[] = [];
   private creators: Map<string, TrackCreator> = new Map();
   private mode: CommentaryMode = 'all';
+  private offsetMs = 0;
   private config: SyncEngineConfig;
   private lastVideoTimeMs = 0;
-  private isPlaying = false;
   private activeBubbleIds = new Set<string>();
 
   constructor(config: SyncEngineConfig) {
@@ -25,17 +24,32 @@ export class SyncEngine {
   }
 
   setTrackData(events: TextEvent[], creators: TrackCreator[]): void {
-    this.textEvents = events.sort((a, b) => a.timestamp_ms - b.timestamp_ms);
+    this.textEvents = [...events].sort((a, b) => a.timestamp_ms - b.timestamp_ms);
     this.creators.clear();
     for (const c of creators) {
       this.creators.set(c.id, c);
     }
+    this.activeBubbleIds.clear();
+    this.updateBubbles(this.lastVideoTimeMs);
   }
 
   setMode(mode: CommentaryMode): void {
     this.mode = mode;
-    // Re-evaluate with current time
+    this.activeBubbleIds.clear();
     this.updateBubbles(this.lastVideoTimeMs);
+  }
+
+  setOffsetMs(offsetMs: number): void {
+    this.offsetMs = offsetMs;
+    this.activeBubbleIds.clear();
+    this.updateBubbles(this.lastVideoTimeMs);
+    if (this.hasAudio()) {
+      this.config.onAudioSeek(this.lastVideoTimeMs);
+    }
+  }
+
+  getOffsetMs(): number {
+    return this.offsetMs;
   }
 
   getMode(): CommentaryMode {
@@ -49,21 +63,18 @@ export class SyncEngine {
     this.config.onBubblesUpdate([]);
   }
 
-  // Called on every video time update
   onTimeUpdate(timeMs: number): void {
     this.lastVideoTimeMs = timeMs;
     this.updateBubbles(timeMs);
   }
 
   onPlay(): void {
-    this.isPlaying = true;
     if (this.hasAudio()) {
       this.config.onAudioPlay();
     }
   }
 
   onPause(): void {
-    this.isPlaying = false;
     if (this.hasAudio()) {
       this.config.onAudioPause();
     }
@@ -71,7 +82,6 @@ export class SyncEngine {
 
   onSeeked(timeMs: number): void {
     this.lastVideoTimeMs = timeMs;
-    // Clear and recalculate
     this.activeBubbleIds.clear();
     this.updateBubbles(timeMs);
     if (this.hasAudio()) {
@@ -98,14 +108,14 @@ export class SyncEngine {
   }
 
   private updateBubbles(timeMs: number): void {
+    const effectiveTime = timeMs - this.offsetMs;
     const visibleBubbles: BubbleData[] = [];
 
     for (const event of this.textEvents) {
       const start = event.timestamp_ms;
       const end = event.timestamp_ms + event.duration_ms;
 
-      if (timeMs >= start && timeMs <= end) {
-        // Check if this type should be shown based on mode
+      if (effectiveTime >= start && effectiveTime <= end) {
         if (event.position_type === 'fixed' && !this.showsFixedText()) continue;
         if (event.position_type === 'free' && !this.showsFreeText()) continue;
 
@@ -113,14 +123,13 @@ export class SyncEngine {
         visibleBubbles.push({
           event,
           speaker: {
-            label: creator?.speaker_label || 'Unknown',
-            color: creator?.color || '#888888',
+            label: creator?.speaker_label || 'Host',
+            color: creator?.color || '#f5b942',
           },
         });
       }
     }
 
-    // Check if the set of visible bubbles changed
     const newIds = new Set(visibleBubbles.map((b) => b.event.id));
     const changed =
       newIds.size !== this.activeBubbleIds.size ||
