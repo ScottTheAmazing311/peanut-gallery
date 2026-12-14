@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Peanut Gallery",
   "description": "Synced movie commentary and watch parties over Plex, Netflix, YouTube, Disney+, Max, and any browser video",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "permissions": [
     "storage",
     "activeTab",
@@ -11,8 +11,23 @@
     "scripting"
   ],
   "host_permissions": [
-    "http://*/*",
-    "https://*/*"
+    "https://peanutgallery.sidequests.party/*",
+    "https://*.supabase.co/*",
+    "https://*.plex.tv/*",
+    "https://*.netflix.com/*",
+    "https://*.youtube.com/*",
+    "https://*.disneyplus.com/*",
+    "https://*.max.com/*",
+    "https://*.hulu.com/*",
+    "https://*.primevideo.com/*",
+    "https://*.amazon.com/*",
+    "https://tv.apple.com/*",
+    "https://*.peacocktv.com/*",
+    "https://*.paramountplus.com/*",
+    "https://*.tubitv.com/*",
+    "https://*.crunchyroll.com/*",
+    "https://*.twitch.tv/*",
+    "https://*.vimeo.com/*"
   ],
   "background": {
     "service_worker": "src/background/service-worker.ts",
@@ -21,8 +36,22 @@
   "content_scripts": [
     {
       "matches": [
-        "http://*/*",
-        "https://*/*"
+        "https://peanutgallery.sidequests.party/*",
+        "https://*.plex.tv/*",
+        "https://*.netflix.com/*",
+        "https://*.youtube.com/*",
+        "https://*.disneyplus.com/*",
+        "https://*.max.com/*",
+        "https://*.hulu.com/*",
+        "https://*.primevideo.com/*",
+        "https://*.amazon.com/*",
+        "https://tv.apple.com/*",
+        "https://*.peacocktv.com/*",
+        "https://*.paramountplus.com/*",
+        "https://*.tubitv.com/*",
+        "https://*.crunchyroll.com/*",
+        "https://*.twitch.tv/*",
+        "https://*.vimeo.com/*"
       ],
       "js": ["src/content/index.ts"],
       "all_frames": true,
