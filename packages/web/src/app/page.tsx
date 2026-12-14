@@ -95,9 +95,9 @@ export default function HomePage() {
                   type="text"
                   value={quickCode}
                   onChange={(e) => setQuickCode(e.target.value.toUpperCase())}
-                  placeholder="Room code (REEL-4821)"
+                  placeholder="Code: REEL-4821"
                   aria-label="Room code"
-                  className="w-44 bg-transparent px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-[#f7f3ea] placeholder-[#6e6a63] outline-none sm:w-48"
+                  className="w-40 bg-transparent px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-[#f7f3ea] placeholder-[#6e6a63] outline-none sm:w-44"
                 />
                 <button
                   type="submit"
