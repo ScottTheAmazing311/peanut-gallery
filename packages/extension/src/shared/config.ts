@@ -1,4 +1,4 @@
-const DEFAULT_HUB_URL = 'https://peanutgallery.sidequests.com';
+const DEFAULT_HUB_URL = 'https://peanutgallery.sidequests.party';
 
 export const WEB_HUB_URL: string = (
   import.meta.env.VITE_WEB_HUB_URL || DEFAULT_HUB_URL

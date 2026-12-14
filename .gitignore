@@ -11,3 +11,5 @@ out/
 coverage/
 *.zip
 *.tsbuildinfo
+.vercel
+.vercel
