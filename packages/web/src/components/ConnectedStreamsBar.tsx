@@ -7,8 +7,6 @@ import { useExtensionBridge, type DetectedStreamTab } from '@/lib/extension-brid
 import { getLocalProfile } from '@/lib/store';
 import { IconCopy, IconExternal, IconMic } from './Icons';
 
-const EXT_DIST_PATH = '/Users/homebase/Peanut Gallery/packages/extension/dist';
-
 export function ConnectedStreamsBar() {
   const {
     installed,
@@ -23,7 +21,6 @@ export function ConnectedStreamsBar() {
     openRecorderOnTab,
   } = useExtensionBridge();
 
-  const [copiedPath, setCopiedPath] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [joinCodeByTab, setJoinCodeByTab] = useState<Record<number, string>>({});
   const [chatByTab, setChatByTab] = useState<Record<number, string>>({});
@@ -105,31 +102,21 @@ export function ConnectedStreamsBar() {
     flash(`Popped "${text.slice(0, 28)}" onto ${tab.service}`);
   }
 
-  // Case 1: Extension not installed yet — quiet 1-line setup guide
+  // Case 1: Extension not installed yet — clean, public-friendly 1-line note
   if (!installed) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#232329] bg-[#131316] px-4 py-3 text-xs">
-        <div className="flex flex-wrap items-center gap-2 text-[#a6a39d]">
-          <span className="h-2 w-2 rounded-full bg-[#5c5a55]" />
-          <span className="font-medium text-[#f5f2eb]">Connect to Plex, Netflix, or YouTube:</span>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#272532] bg-[#16151c] px-4 py-3 text-xs">
+        <div className="flex flex-wrap items-center gap-2.5 text-[#a8a399]">
+          <span className="inline-flex items-center gap-1" aria-hidden="true">
+            <span className="h-2 w-2 rounded-full bg-[#e0463a]" />
+            <span className="h-2 w-2 rounded-full bg-[#2ec4b6]" />
+          </span>
+          <span className="font-semibold text-[#f7f3ea]">Desktop Chrome Extension</span>
           <span>
-            Load unpacked extension in <code className="text-[#c4c1ba]">chrome://extensions</code>{' '}
-            from <code className="text-[#e8a838]">packages/extension/dist</code>, then refresh your
-            movie tab.
+            Syncs Plex, Netflix, YouTube, Disney+ &amp; Max right on the movie. Coming to Chrome
+            Web Store — phone &amp; browser Watch Parties work right now.
           </span>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            navigator.clipboard?.writeText(EXT_DIST_PATH);
-            setCopiedPath(true);
-            setTimeout(() => setCopiedPath(false), 1600);
-          }}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#2a2a32] px-2.5 py-1 text-xs text-[#f5f2eb] hover:border-[#444450]"
-        >
-          <IconCopy />
-          {copiedPath ? 'Path copied' : 'Copy folder path'}
-        </button>
       </div>
     );
   }
@@ -137,11 +124,11 @@ export function ConnectedStreamsBar() {
   // Case 2: Extension installed, waiting for a movie tab
   if (tabs.length === 0) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#232329] bg-[#131316] px-4 py-3 text-xs">
-        <div className="flex items-center gap-2.5 text-[#a6a39d]">
-          <span className="h-2 w-2 rounded-full bg-emerald-400" />
-          <span className="font-medium text-[#f5f2eb]">Chrome Extension connected.</span>
-          <span>Open a movie on Plex, Netflix, Max, or YouTube (and hit refresh once) to attach.</span>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#272532] bg-[#16151c] px-4 py-3 text-xs">
+        <div className="flex items-center gap-2.5 text-[#a8a399]">
+          <span className="h-2 w-2 rounded-full bg-[#2ec4b6]" />
+          <span className="font-semibold text-[#f7f3ea]">Chrome Extension ready.</span>
+          <span>Open a movie on Plex, Netflix, Max, or YouTube to connect automatically.</span>
         </div>
       </div>
     );

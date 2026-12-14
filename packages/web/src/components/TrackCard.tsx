@@ -9,64 +9,53 @@ interface TrackCardProps {
 
 export function TrackCard({ track }: TrackCardProps) {
   return (
-    <div className="group flex gap-4 rounded-xl border border-[#232329] bg-[#131316] p-3.5 transition-colors hover:border-[#3a3a44]">
-      <Link href={`/watch/${track.id}`} className="shrink-0">
+    <Link
+      href={`/watch/${track.id}`}
+      className="group flex gap-4 rounded-2xl border border-[#272532] bg-[#16151c] p-3.5 transition-all hover:-translate-y-0.5 hover:border-[#e8a838]/45 hover:bg-[#1a1922]"
+    >
+      <div className="shrink-0">
         <MoviePoster movie={track.movie} size="md" />
-      </Link>
+      </div>
 
       <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
         <div>
-          <div className="flex items-center justify-between gap-2 text-xs text-[#8e8c87]">
-            <Link
-              href={`/movie/${track.movie.tmdb_id}`}
-              className="truncate hover:text-[#f5f2eb]"
-            >
+          <div className="flex items-center justify-between gap-2 text-xs text-[#9e9a92]">
+            <span className="truncate">
               {track.movie.title} ({track.movie.year})
-            </Link>
+            </span>
             {track.is_local && (
-              <span className="shrink-0 text-[10px] font-medium text-[#e8a838]">Yours</span>
+              <span className="shrink-0 rounded-full bg-[#e8a838]/15 px-2 py-0.5 text-[10px] font-semibold text-[#e8a838]">
+                Yours
+              </span>
             )}
           </div>
 
-          <Link href={`/watch/${track.id}`}>
-            <h3 className="mt-1 line-clamp-2 text-[15px] font-semibold leading-snug text-[#f5f2eb] transition-colors group-hover:text-[#e8a838]">
-              {track.title}
-            </h3>
-          </Link>
+          <h3 className="font-display mt-1 line-clamp-2 text-[16px] font-bold leading-snug text-[#f7f3ea] transition-colors group-hover:text-[#e8a838]">
+            {track.title}
+          </h3>
 
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#a6a39d]">
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#b5b0a6]">
             {track.creators.map((c) => (
               <span key={c.id} className="inline-flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: c.color }} />
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: c.color }} />
                 {c.speaker_label}
               </span>
             ))}
           </div>
         </div>
 
-        <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#1e1e23] pt-2.5 text-xs">
-          <div className="flex items-center gap-2.5 text-[#8e8c87]">
+        <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#23212d] pt-2.5 text-xs">
+          <div className="flex items-center gap-2 text-[#9e9a92]">
             <StarRating value={track.avg_rating} size="sm" />
             <span>·</span>
-            <span>{track.has_audio ? 'Audio + Text' : 'Text'}</span>
+            <span>{track.has_audio ? 'Audio + Pop-Ups' : 'Pop-Ups'}</span>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Link
-              href={`/track/${track.id}`}
-              className="text-[#8e8c87] transition-colors hover:text-[#f5f2eb]"
-            >
-              Details
-            </Link>
-            <Link
-              href={`/watch/${track.id}`}
-              className="font-medium text-[#f5f2eb] transition-colors hover:text-[#e8a838]"
-            >
-              Watch →
-            </Link>
-          </div>
+          <span className="font-semibold text-[#f7f3ea] transition-colors group-hover:text-[#e8a838]">
+            Watch →
+          </span>
         </div>
       </div>
-    </div>
+    </Link>
   );
 }

@@ -17,13 +17,16 @@ import { ConnectedStreamsBar } from '@/components/ConnectedStreamsBar';
 export default function WatchPartyLobbyPage() {
   const router = useRouter();
   const [tracks, setTracks] = useState<RichTrack[]>(SHOWCASE_TRACKS);
-  const [selectedTrackId, setSelectedTrackId] = useState<string>(SHOWCASE_TRACKS[0].id);
+  const [movieTitle, setMovieTitle] = useState('');
+  const [selectedTrackId, setSelectedTrackId] = useState<string>('');
   const [streamingUrl, setStreamingUrl] = useState('');
   const [hostName, setHostName] = useState('Scott');
   const [hostColor, setHostColor] = useState<string>(SPEAKER_PALETTE[0]);
   const [controlMode, setControlMode] = useState<PartyControlMode>('everyone');
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
   const [joinCode, setJoinCode] = useState('');
-  const [joinName, setJoinName] = useState('Mike');
+  const [joinName, setJoinName] = useState('');
   const [activeRooms, setActiveRooms] = useState<WatchPartyRoom[]>([]);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +44,10 @@ export default function WatchPartyLobbyPage() {
     const params = new URLSearchParams(window.location.search);
     const trackParam = params.get('track');
     if (trackParam && all.some((t) => t.id === trackParam)) {
+      const matched = all.find((t) => t.id === trackParam);
       setSelectedTrackId(trackParam);
+      if (matched) setMovieTitle(matched.movie.title);
+      setShowAdvanced(true);
     }
 
     fetchActiveRooms();
@@ -64,19 +70,20 @@ export default function WatchPartyLobbyPage() {
     setError(null);
     setCreating(true);
     try {
-      const track = tracks.find((t) => t.id === selectedTrackId);
+      const track = selectedTrackId ? tracks.find((t) => t.id === selectedTrackId) : undefined;
       const hostId = safeRandomId('pg', 8);
+      const cleanName = hostName.trim() || 'Host';
 
       try {
         window.sessionStorage.setItem(
           'pg_party_identity',
-          JSON.stringify({ id: hostId, name: hostName.trim() || 'Host', color: hostColor }),
+          JSON.stringify({ id: hostId, name: cleanName, color: hostColor }),
         );
       } catch {}
       if (!getLocalProfile()) {
         saveLocalProfile({
           id: hostId,
-          display_name: hostName.trim() || 'Host',
+          display_name: cleanName,
           email: 'host@peanutgallery.local',
           accent_color: hostColor,
         });
@@ -86,15 +93,15 @@ export default function WatchPartyLobbyPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          movieTitle: track?.movie.title || 'Custom Stream',
+          movieTitle: movieTitle.trim() || track?.movie.title || 'Movie Night',
           movieTmdbId: track?.movie.tmdb_id ?? null,
           trackId: track?.id ?? null,
           streamingUrl: streamingUrl.trim() || null,
           hostId,
-          hostName: hostName.trim() || 'Host',
+          hostName: cleanName,
           hostColor,
           controlMode,
-          service: 'Screening Room',
+          service: 'Watch Party',
         }),
       });
       const data = await res.json();
@@ -143,12 +150,11 @@ export default function WatchPartyLobbyPage() {
   return (
     <main className="mx-auto max-w-5xl px-4 pb-24 pt-10 sm:px-6">
       <div className="max-w-xl">
-        <h1 className="text-2xl font-semibold tracking-tight text-[#f5f2eb] sm:text-3xl">
+        <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#f7f3ea] sm:text-4xl">
           Watch Party
         </h1>
-        <p className="mt-1.5 text-sm text-[#8e8c87]">
-          Keep play, pause, and seek synced across devices — with commentary and live chat overlaid
-          directly on the film.
+        <p className="mt-1.5 text-sm text-[#a8a399]">
+          Spin up a room, share the link, and pop live riffs over everyone&apos;s screen.
         </p>
       </div>
 
@@ -157,78 +163,52 @@ export default function WatchPartyLobbyPage() {
       </section>
 
       <section className="mt-6 grid gap-6 lg:grid-cols-12">
-        {/* Host a Room */}
+        {/* Streamlined Host Card */}
         <form
           onSubmit={handleCreateParty}
-          className="rounded-xl border border-[#232329] bg-[#131316] p-6 lg:col-span-7"
+          className="rounded-2xl border border-[#272532] bg-[#16151c] p-6 lg:col-span-7"
         >
-          <h2 className="text-base font-semibold text-[#f5f2eb]">Host a room</h2>
+          <h2 className="font-display text-lg font-bold text-[#f7f3ea]">Start a room</h2>
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs text-[#a6a39d]">Your name</label>
+              <label className="mb-1.5 block text-xs font-medium text-[#b5b0a6]">Your name</label>
               <input
                 type="text"
                 value={hostName}
                 onChange={(e) => setHostName(e.target.value)}
                 required
-                className="w-full rounded-lg border border-[#232329] bg-[#0b0b0d] px-3 py-2 text-sm text-[#f5f2eb] outline-none focus:border-[#444450]"
+                className="w-full rounded-xl border border-[#292734] bg-[#0d0c11] px-3.5 py-2.5 text-sm text-[#f7f3ea] outline-none focus:border-[#e8a838]"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs text-[#a6a39d]">Playback control</label>
-              <select
-                value={controlMode}
-                onChange={(e) => setControlMode(e.target.value as PartyControlMode)}
-                className="w-full rounded-lg border border-[#232329] bg-[#0b0b0d] px-3 py-2 text-sm text-[#f5f2eb] outline-none focus:border-[#444450]"
-              >
-                <option value="everyone">Shared controls</option>
-                <option value="host_only">Host only</option>
-              </select>
+              <label className="mb-1.5 block text-xs font-medium text-[#b5b0a6]">
+                Movie <span className="text-[#726e67]">(optional)</span>
+              </label>
+              <input
+                type="text"
+                value={movieTitle}
+                onChange={(e) => setMovieTitle(e.target.value)}
+                placeholder="e.g. Jurassic Park"
+                className="w-full rounded-xl border border-[#292734] bg-[#0d0c11] px-3.5 py-2.5 text-sm text-[#f7f3ea] placeholder-[#635f59] outline-none focus:border-[#e8a838]"
+              />
             </div>
           </div>
 
           <div className="mt-4">
-            <label className="mb-1.5 block text-xs text-[#a6a39d]">Commentary track</label>
-            <select
-              value={selectedTrackId}
-              onChange={(e) => setSelectedTrackId(e.target.value)}
-              className="w-full rounded-lg border border-[#232329] bg-[#0b0b0d] px-3 py-2 text-sm text-[#f5f2eb] outline-none focus:border-[#444450]"
-            >
-              {tracks.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.movie.title} ({t.movie.year}) — {t.title}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="mt-4">
-            <label className="mb-1.5 block text-xs text-[#a6a39d]">
-              Streaming link <span className="text-[#6e6c67]">(optional)</span>
-            </label>
-            <input
-              type="url"
-              value={streamingUrl}
-              onChange={(e) => setStreamingUrl(e.target.value)}
-              placeholder="https://www.netflix.com/watch/..."
-              className="w-full rounded-lg border border-[#232329] bg-[#0b0b0d] px-3 py-2 text-sm text-[#f5f2eb] placeholder-[#5c5a55] outline-none focus:border-[#444450]"
-            />
-          </div>
-
-          <div className="mt-4">
-            <label className="mb-1.5 block text-xs text-[#a6a39d]">Speaker color</label>
-            <div className="flex flex-wrap gap-2">
+            <label className="mb-2 block text-xs font-medium text-[#b5b0a6]">Bubble color</label>
+            <div className="flex flex-wrap gap-2.5">
               {SPEAKER_PALETTE.map((c) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => setHostColor(c)}
-                  className={`h-6 w-6 rounded-full transition-transform ${
+                  aria-label={`Select color ${c}`}
+                  className={`h-7 w-7 rounded-full transition-transform ${
                     hostColor === c
-                      ? 'scale-110 ring-2 ring-[#f5f2eb] ring-offset-2 ring-offset-[#131316]'
-                      : ''
+                      ? 'scale-110 ring-2 ring-[#f7f3ea] ring-offset-2 ring-offset-[#16151c]'
+                      : 'opacity-80 hover:opacity-100'
                   }`}
                   style={{ backgroundColor: c }}
                 />
@@ -236,72 +216,143 @@ export default function WatchPartyLobbyPage() {
             </div>
           </div>
 
-          {error && <p className="mt-4 text-xs text-red-400">{error}</p>}
+          {/* Collapsible Advanced Options */}
+          <div className="mt-5 border-t border-[#23212d] pt-3.5">
+            <button
+              type="button"
+              onClick={() => setShowAdvanced((v) => !v)}
+              className="text-xs font-medium text-[#9e9a92] transition-colors hover:text-[#f7f3ea]"
+            >
+              {showAdvanced ? 'Hide extra options ▴' : 'More options (track, host lock, link) ▾'}
+            </button>
+
+            {showAdvanced && (
+              <div className="mt-4 space-y-3.5">
+                <div className="grid gap-3.5 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1.5 block text-xs text-[#9e9a92]">Playback control</label>
+                    <select
+                      value={controlMode}
+                      onChange={(e) => setControlMode(e.target.value as PartyControlMode)}
+                      className="w-full rounded-xl border border-[#292734] bg-[#0d0c11] px-3 py-2 text-xs text-[#f7f3ea] outline-none focus:border-[#e8a838]"
+                    >
+                      <option value="everyone">Everyone can play / pause</option>
+                      <option value="host_only">Host only</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs text-[#9e9a92]">
+                      Pre-recorded track
+                    </label>
+                    <select
+                      value={selectedTrackId}
+                      onChange={(e) => {
+                        const id = e.target.value;
+                        setSelectedTrackId(id);
+                        const found = tracks.find((t) => t.id === id);
+                        if (found && !movieTitle.trim()) setMovieTitle(found.movie.title);
+                      }}
+                      className="w-full rounded-xl border border-[#292734] bg-[#0d0c11] px-3 py-2 text-xs text-[#f7f3ea] outline-none focus:border-[#e8a838]"
+                    >
+                      <option value="">None (live chat only)</option>
+                      {tracks.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.movie.title} — {t.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs text-[#9e9a92]">Streaming link</label>
+                  <input
+                    type="url"
+                    value={streamingUrl}
+                    onChange={(e) => setStreamingUrl(e.target.value)}
+                    placeholder="https://www.netflix.com/watch/..."
+                    className="w-full rounded-xl border border-[#292734] bg-[#0d0c11] px-3 py-2 text-xs text-[#f7f3ea] placeholder-[#635f59] outline-none focus:border-[#e8a838]"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {error && <p className="mt-4 text-xs text-[#e0463a]">{error}</p>}
 
           <button
             type="submit"
             disabled={creating}
-            className="mt-6 w-full rounded-lg bg-[#f5f2eb] py-2.5 text-sm font-medium text-[#0b0b0d] transition-colors hover:bg-[#e8a838] disabled:opacity-60"
+            className="mt-6 w-full rounded-xl bg-[#e8a838] py-3 text-sm font-bold text-[#0d0c11] transition-colors hover:bg-[#f0b952] disabled:opacity-60"
           >
-            {creating ? 'Creating room...' : 'Create room'}
+            {creating ? 'Opening room...' : 'Start Watch Party'}
           </button>
         </form>
 
-        {/* Join + Extension Note */}
-        <div className="flex flex-col gap-6 lg:col-span-5">
-          <form
-            onSubmit={handleJoinParty}
-            className="rounded-xl border border-[#232329] bg-[#131316] p-6"
-          >
-            <h2 className="text-base font-semibold text-[#f5f2eb]">Join with code</h2>
-
-            <div className="mt-4 space-y-3">
-              <input
-                type="text"
-                value={joinCode}
-                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                placeholder="REEL-4821"
-                required
-                className="w-full rounded-lg border border-[#232329] bg-[#0b0b0d] px-3.5 py-2.5 font-mono text-sm font-semibold uppercase tracking-widest text-[#e8a838] placeholder-[#5c5a55] outline-none focus:border-[#444450]"
-              />
-              <input
-                type="text"
-                value={joinName}
-                onChange={(e) => setJoinName(e.target.value)}
-                placeholder="Your name"
-                className="w-full rounded-lg border border-[#232329] bg-[#0b0b0d] px-3 py-2 text-sm text-[#f5f2eb] outline-none focus:border-[#444450]"
-              />
-              <button
-                type="submit"
-                className="w-full rounded-lg border border-[#34343e] bg-[#1a1a1f] py-2.5 text-sm font-medium text-[#f5f2eb] transition-colors hover:border-[#4a4a56]"
-              >
-                Join room
-              </button>
+        {/* Ticket-Stub Join Card */}
+        <form
+          onSubmit={handleJoinParty}
+          className="flex flex-col justify-between rounded-2xl border border-[#272532] bg-[#16151c] p-6 lg:col-span-5"
+        >
+          <div>
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-lg font-bold text-[#f7f3ea]">Join with a code</h2>
+              <span className="rounded-full bg-[#2ec4b6]/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#2ec4b6]">
+                Admit One
+              </span>
             </div>
-          </form>
 
-          <div className="rounded-xl border border-[#1f1f24] bg-[#101013] p-5 text-xs leading-relaxed text-[#8e8c87]">
-            <div className="font-medium text-[#d6d3cb]">Watching on Netflix, YouTube, or Plex?</div>
-            <p className="mt-1.5">
-              Open the same title in Chrome, click the Peanut Gallery extension, switch to{' '}
-              <span className="text-[#f5f2eb]">Watch Party</span>, and share the room code. Play,
-              pause, seek, and live bubbles stay synced across devices.
-            </p>
+            <div className="mt-5 space-y-3.5">
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-[#b5b0a6]">Room code</label>
+                <input
+                  type="text"
+                  value={joinCode}
+                  onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                  placeholder="REEL-4821"
+                  required
+                  className="w-full rounded-xl border border-[#292734] bg-[#0d0c11] px-3.5 py-3 font-mono text-base font-bold uppercase tracking-widest text-[#e8a838] placeholder-[#5c5852] outline-none focus:border-[#2ec4b6]"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-[#b5b0a6]">
+                  Your name <span className="text-[#726e67]">(optional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={joinName}
+                  onChange={(e) => setJoinName(e.target.value)}
+                  placeholder="e.g. Mike"
+                  className="w-full rounded-xl border border-[#292734] bg-[#0d0c11] px-3.5 py-2.5 text-sm text-[#f7f3ea] placeholder-[#635f59] outline-none focus:border-[#2ec4b6]"
+                />
+              </div>
+            </div>
           </div>
-        </div>
+
+          <div className="mt-6 border-t border-dashed border-[#2c2a38] pt-5">
+            <button
+              type="submit"
+              className="w-full rounded-xl bg-[#2ec4b6] py-3 text-sm font-bold text-[#0d0c11] transition-colors hover:bg-[#3fd4c6]"
+            >
+              Take your seat
+            </button>
+          </div>
+        </form>
       </section>
 
       {activeRooms.length > 0 && (
         <section className="mt-12">
           <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-[#f5f2eb]">
+            <h2 className="font-display text-lg font-bold text-[#f7f3ea]">
               Open rooms ({activeRooms.length})
             </h2>
             {activeRooms.length > 1 && (
               <button
                 type="button"
                 onClick={handleCloseAllRooms}
-                className="rounded-md border border-[#2a2a32] px-3 py-1 text-xs text-[#a6a39d] transition-colors hover:border-red-500/40 hover:text-red-400"
+                className="rounded-lg border border-[#2c2a38] px-3 py-1.5 text-xs text-[#a8a399] transition-colors hover:border-[#e0463a]/50 hover:text-[#e0463a]"
               >
                 Close all
               </button>
@@ -311,28 +362,28 @@ export default function WatchPartyLobbyPage() {
             {activeRooms.map((room) => (
               <div
                 key={room.code}
-                className="flex items-center justify-between gap-3 rounded-xl border border-[#232329] bg-[#131316] p-4 transition-colors hover:border-[#3a3a44]"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-[#272532] bg-[#16151c] p-4 transition-colors hover:border-[#3e3b4f]"
               >
                 <Link href={`/party/${room.code}`} className="min-w-0 flex-1">
-                  <div className="font-mono text-xs font-semibold text-[#e8a838]">{room.code}</div>
-                  <div className="mt-1 truncate text-sm font-medium text-[#f5f2eb]">
+                  <div className="font-mono text-xs font-bold text-[#e8a838]">{room.code}</div>
+                  <div className="mt-1 truncate text-sm font-semibold text-[#f7f3ea]">
                     {room.movieTitle}
                   </div>
-                  <div className="text-xs text-[#767470]">
+                  <div className="text-xs text-[#8c877f]">
                     {room.hostName} · {room.participants.length} watching
                   </div>
                 </Link>
                 <div className="flex shrink-0 items-center gap-2">
                   <Link
                     href={`/party/${room.code}`}
-                    className="rounded-md bg-[#1e1e24] px-2.5 py-1 text-xs font-medium text-[#f5f2eb] hover:bg-[#e8a838] hover:text-[#0b0b0d]"
+                    className="rounded-lg bg-[#242230] px-3 py-1.5 text-xs font-semibold text-[#f7f3ea] transition-colors hover:bg-[#e8a838] hover:text-[#0d0c11]"
                   >
                     Join
                   </Link>
                   <button
                     type="button"
                     onClick={() => handleCloseRoom(room.code)}
-                    className="rounded-md border border-[#2a2a32] px-2.5 py-1 text-xs text-[#8e8c87] transition-colors hover:border-red-500/40 hover:text-red-400"
+                    className="rounded-lg border border-[#2c2a38] px-2.5 py-1.5 text-xs text-[#9e9a92] transition-colors hover:border-[#e0463a]/50 hover:text-[#e0463a]"
                     title={`Close ${room.code}`}
                   >
                     Close

@@ -94,16 +94,27 @@ export default function AuthPage() {
   }
 
   return (
-    <main className="mx-auto max-w-sm px-4 pb-24 pt-16">
-      <div className="rounded-2xl border border-[#232329] bg-[#131316] p-6">
-        <h1 className="text-xl font-semibold text-[#f5f2eb]">
-          {profile ? profile.display_name : 'Sign in'}
-        </h1>
-        <p className="mt-1 text-xs text-[#8e8c87]">
-          {supabaseReady
-            ? 'Synced with your Chrome extension.'
-            : 'Choose your speaker name and color for local studio & watch parties.'}
-        </p>
+    <main className="mx-auto max-w-sm px-4 pb-24 pt-14">
+      <div className="rounded-2xl border border-[#272532] bg-[#16151c] p-6">
+        <div className="flex items-center gap-3">
+          <img
+            src="/logo.png"
+            alt="Peanut Gallery"
+            width={40}
+            height={40}
+            className="h-10 w-10 rounded-xl object-cover ring-1 ring-[#e8a838]/30"
+          />
+          <div>
+            <h1 className="font-display text-xl font-bold text-[#f7f3ea]">
+              {profile ? profile.display_name : 'Take your seat'}
+            </h1>
+            <p className="text-xs text-[#9e9a92]">
+              {supabaseReady
+                ? 'Synced with your Chrome extension.'
+                : 'Pick your name & bubble color for watch parties.'}
+            </p>
+          </div>
+        </div>
 
         {profile ? (
           <div className="mt-6 space-y-4">

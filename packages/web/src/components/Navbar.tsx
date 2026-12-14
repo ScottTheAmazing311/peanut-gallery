@@ -6,9 +6,8 @@ import { useEffect, useState } from 'react';
 import { getLocalProfile, type LocalUserProfile } from '@/lib/store';
 
 const NAV_LINKS = [
-  { href: '/browse', label: 'Browse' },
-  { href: '/watch/track-2001-kubrick', label: 'Watch' },
-  { href: '/party', label: 'Party' },
+  { href: '/party', label: 'Watch Party' },
+  { href: '/browse', label: 'Tracks' },
   { href: '/studio', label: 'Studio' },
 ];
 
@@ -23,35 +22,50 @@ export function Navbar() {
     return () => window.removeEventListener('storage', onStorage);
   }, [pathname]);
 
+  function isLinkActive(href: string) {
+    if (href === '/party') return pathname.startsWith('/party');
+    if (href === '/browse') {
+      return (
+        pathname.startsWith('/browse') ||
+        pathname.startsWith('/watch') ||
+        pathname.startsWith('/movie') ||
+        pathname.startsWith('/track')
+      );
+    }
+    return pathname === href || pathname.startsWith(`${href}/`);
+  }
+
   return (
-    <header className="fixed inset-x-0 top-0 z-50 h-14 border-b border-[#1f1f24] bg-[#0b0b0d]/95 backdrop-blur-md">
-      <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-4 sm:px-6">
-        <div className="flex items-center gap-8">
-          <Link href="/" className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight text-[#f5f2eb]">
+    <header className="fixed inset-x-0 top-0 z-50 h-16 border-b border-[#252330] bg-[#0d0c11]/92 backdrop-blur-md">
+      <div className="mx-auto flex h-full max-w-5xl items-center justify-between px-4 sm:px-6">
+        <div className="flex items-center gap-7">
+          <Link
+            href="/"
+            className="group flex items-center gap-2.5 text-[#f7f3ea]"
+          >
             <img
               src="/logo.png"
               alt="Peanut Gallery"
-              width={28}
-              height={28}
-              className="h-7 w-7 rounded-md object-cover ring-1 ring-white/10"
+              width={34}
+              height={34}
+              className="h-8.5 w-8.5 rounded-lg object-cover ring-1 ring-[#e8a838]/30 transition-transform group-hover:-rotate-3"
             />
-            <span>Peanut Gallery</span>
+            <span className="font-display text-[17px] font-bold tracking-tight">
+              Peanut <span className="text-[#e8a838]">Gallery</span>
+            </span>
           </Link>
 
           <nav className="hidden items-center gap-1 sm:flex">
             {NAV_LINKS.map((item) => {
-              const active =
-                pathname === item.href ||
-                (item.href.startsWith('/watch') && pathname.startsWith('/watch')) ||
-                (item.href === '/party' && pathname.startsWith('/party'));
+              const active = isLinkActive(item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
+                  className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
                     active
-                      ? 'text-[#f5f2eb] font-medium'
-                      : 'text-[#8e8c87] hover:text-[#f5f2eb]'
+                      ? 'bg-[#201e29] text-[#f7f3ea]'
+                      : 'text-[#9e9a92] hover:bg-[#16151c] hover:text-[#f7f3ea]'
                   }`}
                 >
                   {item.label}
@@ -63,7 +77,7 @@ export function Navbar() {
 
         <Link
           href="/auth"
-          className="inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-[#a6a39d] transition-colors hover:text-[#f5f2eb]"
+          className="inline-flex items-center gap-2 rounded-full border border-[#292734] bg-[#16151c] px-3 py-1.5 text-xs font-medium text-[#d6d1c7] transition-colors hover:border-[#3e3b4f] hover:text-[#f7f3ea]"
         >
           {profile ? (
             <>
@@ -79,19 +93,16 @@ export function Navbar() {
         </Link>
       </div>
 
-      {/* Compact Mobile Bottom Tab Bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-4 border-t border-[#1f1f24] bg-[#0b0b0d]/95 backdrop-blur-md sm:hidden">
+      {/* Compact 3-Tab Mobile Bottom Bar */}
+      <nav className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-3 border-t border-[#252330] bg-[#0d0c11]/95 backdrop-blur-md sm:hidden">
         {NAV_LINKS.map((item) => {
-          const active =
-            pathname === item.href ||
-            (item.href.startsWith('/watch') && pathname.startsWith('/watch')) ||
-            (item.href === '/party' && pathname.startsWith('/party'));
+          const active = isLinkActive(item.href);
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`py-3 text-center text-xs font-medium ${
-                active ? 'text-[#e8a838]' : 'text-[#8e8c87]'
+              className={`py-3.5 text-center text-xs font-semibold transition-colors ${
+                active ? 'text-[#e8a838]' : 'text-[#9e9a92]'
               }`}
             >
               {item.label}
