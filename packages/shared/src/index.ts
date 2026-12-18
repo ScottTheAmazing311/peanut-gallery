@@ -6,3 +6,4 @@ export * from './constants';
 export * from './utils/time';
 export * from './utils/transcript';
 export * from './utils/party-sync';
+export * from './utils/account';

@@ -49,3 +49,6 @@ export const STREAMING_SITES = [
 ] as const;
 
 export const SUPABASE_STORAGE_BUCKET = 'commentary-audio';
+
+export const CHROME_STORE_URL =
+  'https://chromewebstore.google.com/detail/peanut-gallery/hjjeldemammhgbncmfeinimolcjegclj';

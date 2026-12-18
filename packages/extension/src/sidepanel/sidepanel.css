@@ -179,6 +179,30 @@ textarea:focus {
   margin-top: 8px;
 }
 
+.btn-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin-top: 12px;
+  color: #8c8ca6;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.btn-link:hover {
+  color: #f5b942;
+}
+
+.recovery-code {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 20px;
+  letter-spacing: 0.06em;
+  color: #f5b942;
+  margin: 6px 0 14px;
+  user-select: all;
+}
+
 .video-connection {
   display: flex;
   align-items: center;

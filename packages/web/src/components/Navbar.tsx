@@ -73,6 +73,16 @@ export function Navbar() {
                   </Link>
                 );
               })}
+              <Link
+                href="/install"
+                className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                  pathname.startsWith('/install')
+                    ? 'bg-[#201e29] text-[#f7f3ea]'
+                    : 'text-[#9e9a92] hover:bg-[#16151c] hover:text-[#f7f3ea]'
+                }`}
+              >
+                Get the extension
+              </Link>
             </nav>
           </div>
 

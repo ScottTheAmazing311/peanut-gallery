@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Peanut Gallery",
   "description": "Play your friends' recorded commentary in sync over the movie you are watching, or host a synced watch party.",
-  "version": "2.1.2",
+  "version": "2.1.3",
   "permissions": [
     "storage",
     "activeTab",

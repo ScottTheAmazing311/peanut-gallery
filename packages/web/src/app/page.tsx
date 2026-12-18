@@ -211,6 +211,9 @@ export default function HomePage() {
             <Link href="/studio" className="hover:text-[#f7f3ea]">
               Record a track
             </Link>
+            <Link href="/install" className="hover:text-[#f7f3ea]">
+              Get the extension
+            </Link>
             <Link href="/privacy" className="hover:text-[#f7f3ea]">
               Privacy
             </Link>

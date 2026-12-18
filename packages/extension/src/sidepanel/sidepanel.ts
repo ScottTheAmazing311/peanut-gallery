@@ -2,6 +2,13 @@ import {
   BUBBLE_DEFAULT_DURATION_MS,
   msToTimestamp,
   parseTranscriptToBubbles,
+  USERNAME_RULE,
+  accountError,
+  accountLabel,
+  isValidUsername,
+  loginEmail,
+  showRecoveryCode,
+  tidyRecoveryCode,
 } from '@peanut-gallery/shared';
 import { supabase } from '../shared/api-client';
 import { sendToActiveTab, type AddTextEventMessage, type StoredVideoState } from '../shared/messaging';
@@ -106,10 +113,17 @@ async function checkAuth() {
       .eq('id', user.id)
       .single();
 
+    const fallbackName =
+      (user.user_metadata?.display_name as string) || accountLabel(user.email).split('@')[0] || 'Creator';
+    if (!profile) {
+      // Accounts made before Peanut Gallery moved in here have no profile row yet.
+      await supabase.from('users').insert({ id: user.id, display_name: fallbackName });
+    }
+
     state.user = {
       id: user.id,
       email: user.email || '',
-      displayName: profile?.display_name || 'Creator',
+      displayName: profile?.display_name || fallbackName,
     };
     $('#user-info').classList.remove('hidden');
     $('#user-name').textContent = state.user.displayName;
@@ -118,17 +132,36 @@ async function checkAuth() {
   } else {
     state.user = null;
     $('#user-info').classList.add('hidden');
+    showAuthPart('main');
     showScreen('auth');
   }
 }
 
+function showAuthPart(part: 'main' | 'recover' | 'code') {
+  $('#auth-main').classList.toggle('hidden', part !== 'main');
+  $('#auth-recover').classList.toggle('hidden', part !== 'recover');
+  $('#auth-code').classList.toggle('hidden', part !== 'code');
+}
+
+/** Show a recovery code and wait on that screen until the person says they saved it. */
+function showCode(code: string) {
+  $('#auth-code-value').textContent = showRecoveryCode(code);
+  $('#btn-code-copy').textContent = 'Copy';
+  showScreen('auth');
+  showAuthPart('code');
+}
+
 $('#btn-login').addEventListener('click', async (e) => {
   e.preventDefault();
-  const email = ($('#auth-email') as HTMLInputElement).value;
+  const typed = ($('#auth-email') as HTMLInputElement).value;
   const password = ($('#auth-password') as HTMLInputElement).value;
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (!typed.trim() || !password) {
+    showError('auth-error', 'Type your username and password.');
+    return;
+  }
+  const { error } = await supabase.auth.signInWithPassword({ email: loginEmail(typed), password });
   if (error) {
-    showError('auth-error', error.message);
+    showError('auth-error', accountError(error.message, false));
   } else {
     hideError('auth-error');
     await checkAuth();
@@ -136,21 +169,103 @@ $('#btn-login').addEventListener('click', async (e) => {
 });
 
 $('#btn-signup').addEventListener('click', async () => {
-  const email = ($('#auth-email') as HTMLInputElement).value;
+  const typed = ($('#auth-email') as HTMLInputElement).value;
   const password = ($('#auth-password') as HTMLInputElement).value;
-  const displayName = ($('#auth-display-name') as HTMLInputElement).value || 'Creator';
+  if (typed.includes('@')) {
+    showError('auth-error', 'New accounts use a username, not an email.');
+    return;
+  }
+  if (!isValidUsername(typed)) {
+    showError('auth-error', `Pick a username of ${USERNAME_RULE}.`);
+    return;
+  }
+  if (password.length < 6) {
+    showError('auth-error', 'Use a password of at least 6 characters.');
+    return;
+  }
+  const displayName = ($('#auth-display-name') as HTMLInputElement).value.trim() || typed.trim();
 
-  const { error } = await supabase.auth.signUp({
-    email,
+  const { data, error } = await supabase.auth.signUp({
+    email: loginEmail(typed),
     password,
-    options: { data: { display_name: displayName } },
+    options: { data: { display_name: displayName, username: typed.trim().toLowerCase() } },
   });
   if (error) {
-    showError('auth-error', error.message);
+    showError('auth-error', accountError(error.message, true));
+    return;
+  }
+  if (!data.session) {
+    showError('auth-error', 'The account was made but could not be signed in. Try Log In.');
+    return;
+  }
+  hideError('auth-error');
+  const { data: code } = await supabase.rpc('peanut_recovery_code');
+  if (typeof code === 'string' && code) {
+    showCode(code);
   } else {
-    hideError('auth-error');
     await checkAuth();
   }
+});
+
+$('#btn-forgot').addEventListener('click', () => {
+  hideError('recover-error');
+  const typed = ($('#auth-email') as HTMLInputElement).value;
+  if (typed && !typed.includes('@')) ($('#recover-username') as HTMLInputElement).value = typed;
+  showAuthPart('recover');
+});
+
+$('#btn-recover-back').addEventListener('click', () => showAuthPart('main'));
+
+$('#recover-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const username = ($('#recover-username') as HTMLInputElement).value;
+  const code = tidyRecoveryCode(($('#recover-code') as HTMLInputElement).value);
+  const password = ($('#recover-password') as HTMLInputElement).value;
+  if (username.includes('@')) {
+    showError('recover-error', 'Recovery codes only work for username accounts. Accounts made with an email need Scott to reset them.');
+    return;
+  }
+  if (password.length < 6) {
+    showError('recover-error', 'Use a password of at least 6 characters.');
+    return;
+  }
+  const { data: fresh, error } = await supabase.rpc('peanut_recover', {
+    p_username: username,
+    p_code: code,
+    p_password: password,
+  });
+  if (error) {
+    showError('recover-error', 'Could not reset the password. Try again in a minute.');
+    return;
+  }
+  if (typeof fresh !== 'string' || !fresh) {
+    showError('recover-error', 'That username and recovery code do not match.');
+    return;
+  }
+  const signIn = await supabase.auth.signInWithPassword({ email: loginEmail(username), password });
+  if (signIn.error) {
+    showError('recover-error', 'Password changed. Go back and log in with it.');
+    return;
+  }
+  hideError('recover-error');
+  ($('#recover-code') as HTMLInputElement).value = '';
+  ($('#recover-password') as HTMLInputElement).value = '';
+  showCode(fresh);
+});
+
+$('#btn-code-copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('#auth-code-value').textContent || '');
+    $('#btn-code-copy').textContent = 'Copied';
+  } catch {
+    $('#btn-code-copy').textContent = 'Select it to copy';
+  }
+});
+
+$('#btn-code-done').addEventListener('click', async () => {
+  $('#auth-code-value').textContent = '';
+  showAuthPart('main');
+  await checkAuth();
 });
 
 $('#logout-btn').addEventListener('click', async () => {

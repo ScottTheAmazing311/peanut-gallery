@@ -113,8 +113,10 @@ export function ConnectedStreamsBar() {
           </span>
           <span className="font-semibold text-[#f7f3ea]">Desktop Chrome Extension</span>
           <span>
-            Syncs Plex, Netflix, YouTube, Disney+ &amp; Max right on the movie. Coming to Chrome
-            Web Store — phone &amp; browser Watch Parties work right now.
+            Plays commentary and keeps Watch Parties in step right on the movie.{' '}
+            <Link href="/install" className="text-[#e8a838] underline hover:text-[#f7f3ea]">
+              How to install it
+            </Link>
           </span>
         </div>
       </div>

@@ -199,8 +199,16 @@ export function PartyJoinGuide({
                   <li className="flex gap-2.5">
                     <span className="font-mono font-semibold text-[#e8a838]">C.</span>
                     <span className="text-[#8e8c87]">
-                      On desktop Chrome, installing the Peanut Gallery extension auto-syncs play,
-                      pause, and seek directly on Plex/Netflix.
+                      On desktop Chrome,{' '}
+                      <a
+                        href="/install"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#e8a838] underline hover:text-[#f7f3ea]"
+                      >
+                        installing the Peanut Gallery extension
+                      </a>{' '}
+                      auto-syncs play, pause, and seek directly on Plex/Netflix.
                     </span>
                   </li>
                 )}
